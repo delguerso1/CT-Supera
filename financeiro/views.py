@@ -20,7 +20,14 @@ from .services import serializar_exalunos_com_mensalidade_aberta
 from .salarios import ensure_salarios_competencia
 from .serializers import MensalidadeSerializer, DespesaSerializer, SalarioSerializer, TransacaoC6BankSerializer
 from .pagination import MensalidadePagination
-from .c6_client import c6_client, C6BankError, C6BankMethodNotAllowedError, C6BankInvalidRequestError
+from .c6_client import (
+    c6_client,
+    C6BankError,
+    C6BankMethodNotAllowedError,
+    C6BankInvalidRequestError,
+    C6BankConfigurationError,
+    C6_MTLS_LOG_MESSAGE,
+)
 from .c6_checkout_sync import sincronizar_transacao_checkout_c6
 from .c6_boleto_sync import sincronizar_transacao_boleto_c6
 from .c6_pix_sync import extrair_lista_pix_webhook, sincronizar_transacao_pix_c6
@@ -37,6 +44,18 @@ import logging
 import re
 
 logger = logging.getLogger(__name__)
+
+MENSAGEM_PAGAMENTOS_INDISPONIVEIS = (
+    "Pagamentos temporariamente indisponíveis. Tente novamente mais tarde ou contate a secretaria."
+)
+
+
+def _resposta_pagamentos_indisponiveis():
+    logger.error(C6_MTLS_LOG_MESSAGE)
+    return Response(
+        {"error": MENSAGEM_PAGAMENTOS_INDISPONIVEIS},
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 User = get_user_model()
 
@@ -739,7 +758,9 @@ class GerarPixAPIView(APIView):
                 'message': 'Pagamento PIX criado com sucesso!',
                 'transacao': TransacaoC6BankSerializer(transacao).data
             }, status=status.HTTP_201_CREATED)
-            
+
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             error_message = str(e)
             logger.error(f"Erro ao gerar PIX C6 Bank: {error_message}")
@@ -795,7 +816,9 @@ class ConsultarStatusPixPorTransacaoAPIView(APIView):
                 payload['message'] = 'Pagamento PIX expirado.'
 
             return Response(payload)
-            
+
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao consultar status PIX: {str(e)}")
             return Response({
@@ -872,7 +895,9 @@ class ConsultarStatusPixAPIView(APIView):
                 payload['message'] = 'Pagamento PIX expirado.'
 
             return Response(payload)
-            
+
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao consultar status PIX: {str(e)}")
             return Response({
@@ -1134,7 +1159,9 @@ class CriarPagamentoBancarioAPIView(APIView):
                 'payment_url': checkout.get('url'),
                 'transacao': TransacaoC6BankSerializer(transacao).data
             })
-            
+
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao criar pagamento bancário: {str(e)}")
             return Response({
@@ -1173,6 +1200,8 @@ class ConsultarCheckoutStatusAPIView(APIView):
                 'transacao': TransacaoC6BankSerializer(transacao).data
             })
 
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao consultar checkout: {str(e)}")
             return Response({
@@ -1814,7 +1843,9 @@ class GerarBoletoAPIView(APIView):
                     'bar_code': bar_code
                 }
             }, status=status.HTTP_201_CREATED)
-            
+
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except C6BankMethodNotAllowedError as e:
             # Erro 405 - Método não permitido
             # Retorna 405 ao invés de 500 para indicar erro do cliente (4xx)
@@ -2031,6 +2062,13 @@ class ConsultarBoletoAPIView(APIView):
                         'status': transacao.status
                     })
 
+                except C6BankConfigurationError:
+                    logger.error(C6_MTLS_LOG_MESSAGE)
+                    return Response({
+                        'transacao': TransacaoC6BankSerializer(transacao).data,
+                        'status': transacao.status,
+                        'warning': MENSAGEM_PAGAMENTOS_INDISPONIVEIS,
+                    })
                 except Exception as e:
                     logger.warning(f"Erro ao consultar boleto no C6 Bank: {str(e)}")
                     # Continua e retorna o status atual mesmo sem consultar
@@ -2045,6 +2083,8 @@ class ConsultarBoletoAPIView(APIView):
                     'status': transacao.status
                 })
             
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao consultar boleto: {str(e)}")
             return Response({
@@ -2114,6 +2154,8 @@ class AlterarBoletoAPIView(APIView):
                 'boleto': boleto_data
             })
             
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao alterar boleto: {str(e)}")
             return Response({
@@ -2175,6 +2217,8 @@ class CancelarBoletoAPIView(APIView):
                 'transacao': TransacaoC6BankSerializer(transacao).data
             })
             
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao cancelar boleto: {str(e)}")
             return Response({
@@ -2222,6 +2266,8 @@ class DownloadBoletoPDFAPIView(APIView):
             
             return response
             
+        except C6BankConfigurationError:
+            return _resposta_pagamentos_indisponiveis()
         except Exception as e:
             logger.error(f"Erro ao obter PDF do boleto: {str(e)}")
             return Response({

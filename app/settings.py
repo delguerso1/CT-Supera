@@ -253,6 +253,20 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'seuemail@gmail.com')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'sua_senha')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'administracao@ctsupera.com.br')
+SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+
+
+def _admin_emails(raw):
+    admins = []
+    for part in (raw or "").split(","):
+        email = part.strip()
+        if email:
+            admins.append((email, email))
+    return admins
+
+
+# Destinatários de mail_admins (alerta do certificado C6). Vazio = só log.
+ADMINS = _admin_emails(os.getenv("DJANGO_ADMINS", ""))
 
 # URL do frontend para links de ativação
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:3000')

@@ -50,6 +50,7 @@ Producao:
 - EMAIL_HOST_USER
 - EMAIL_HOST_PASSWORD
 - DEFAULT_FROM_EMAIL
+- DJANGO_ADMINS (opcional; e-mails separados por vírgula para `mail_admins`, inclusive o alerta do certificado C6)
 
 ### Cron - Lembretes de aula experimental
 
@@ -62,6 +63,16 @@ python manage.py enviar_lembretes_aula_experimental
 Exemplo no crontab (todos os dias às 9h):
 ```
 0 9 * * * cd /caminho/do/projeto && python manage.py enviar_lembretes_aula_experimental
+```
+
+### Cron - certificado mTLS do C6 Bank
+
+O comando `check_c6_certificate` lê o `C6_BANK_CERT_PATH` do processo (em produção, o certificado de `C6_BANK_ENVIRONMENT=production`) e calcula os dias até `notAfter`. Com 30 dias ou menos, ou certificado já vencido, grava ERROR e envia e-mail aos `ADMINS`. Sem `DJANGO_ADMINS`, só grava o log e termina com código 1. Não há migração.
+
+Crontab diário às 9h, no venv do servidor:
+
+```
+0 9 * * * cd /root/ct-supera && /root/ct-supera/venv/bin/python manage.py check_c6_certificate --settings=app.settings_hostinger >> /root/ct-supera/logs/check_c6_certificate.log 2>&1
 ```
 
 ### Outros
