@@ -147,8 +147,6 @@ jobs:
             --exclude '.env' \
             --exclude 'logs/' \
             --exclude 'backups/' \
-            # certificados/ fica só no servidor: --exclude sem --delete-excluded
-            # não apaga cert.crt/cert.key que já estão em /root/ct-supera/certificados/
             --exclude 'certificados/' \
             --exclude '*.tar.gz' \
             --exclude '*.zip' \

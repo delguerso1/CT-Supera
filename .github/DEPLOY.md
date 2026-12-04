@@ -53,7 +53,7 @@ O comando usa o certificado já configurado em `C6_BANK_CERT_PATH` / `C6_BANK_PR
 
 Os arquivos em `certificados/` não vão no git. O rsync do deploy exclui essa pasta e não usa `--delete-excluded`, então o deploy **não apaga** `cert.crt` nem `cert.key` que já estão em `/root/ct-supera/certificados/`. Não remova essa pasta no servidor.
 
-A sincronização PIX/boleto/cartão e as requisições dos workers compartilham um limitador de 4 req/s (arquivo com `flock`). Diretório opcional: `C6_BANK_RATE_LIMIT_DIR` (padrão: temp do sistema). Retentativa de HTTP 429: até 5s por espera e 10s no total nas requisições web; o cron pode esperar mais.
+A sincronização PIX/boleto/cartão e as requisições dos workers compartilham um limitador de 4 req/s (arquivo com `flock` em `logs/ct-supera-c6-rate.lock`). O padrão não é `/tmp`, porque o gunicorn usa `PrivateTmp` e não enxerga o `/tmp` do cron. Diretório opcional: `C6_BANK_RATE_LIMIT_DIR`. Retentativa de HTTP 429: até 5s por espera e 10s no total nas requisições web; o cron pode esperar mais.
 
 ## Checklist antes de subir para `main`
 

@@ -191,6 +191,21 @@ class C6Retry429Tests(SimpleTestCase):
         _result, _calls, sleeps = self._run(responses, call)
         self.assertIn(12.0, sleeps)
 
+    def test_retry_after_zero_repete_na_hora(self):
+        responses = [
+            _Response(200, {"access_token": "tok-run", "expires_in": 3600}),
+            _Response(429, {"title": "Muitas requisições"}, {"Retry-After": "0"}),
+            _Response(200, {"status": "ATIVA", "txid": "abc"}),
+        ]
+        result, calls, sleeps = self._run(
+            responses,
+            lambda client: client.get_pix_payment_status("abc"),
+        )
+        self.assertEqual(result["txid"], "abc")
+        pix = [url for _method, url, _headers in calls if "/cob/" in url]
+        self.assertEqual(len(pix), 2)
+        self.assertNotIn(5.0, sleeps)
+
 
 class C6InvalidClientTests(SimpleTestCase):
     def test_405_invalid_client_nao_e_metodo_nao_permitido(self):

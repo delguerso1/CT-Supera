@@ -11,7 +11,6 @@ import base64
 import contextlib
 import contextvars
 import fcntl
-import tempfile
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -189,13 +188,16 @@ class C6RateLimiter:
 
 def c6_rate_limit_lock_path():
     """
-    Arquivo compartilhado por todos os processos do host.
-    Diretório: C6_BANK_RATE_LIMIT_DIR ou o temp do sistema.
+    Arquivo compartilhado por gunicorn e pelo cron.
+
+    O padrão fica em BASE_DIR/logs, não em /tmp: o serviço usa PrivateTmp,
+    então o /tmp do gunicorn não é o /tmp do cron.
     """
     directory = getattr(settings, "C6_BANK_RATE_LIMIT_DIR", None) or ""
     directory = directory.strip() if isinstance(directory, str) else directory
     if not directory:
-        directory = tempfile.gettempdir()
+        base = Path(getattr(settings, "BASE_DIR", Path.cwd()))
+        directory = base / "logs"
     path = Path(directory)
     path.mkdir(parents=True, exist_ok=True)
     return path / "ct-supera-c6-rate.lock"
@@ -549,9 +551,7 @@ class C6BankClient:
             if not honored:
                 retry_after = float(min(2 ** attempt, per_cap))
             remaining = budget - slept
-            if retry_after > remaining:
-                retry_after = remaining
-            if retry_after <= 0:
+            if remaining <= 0:
                 logger.error(
                     "C6 HTTP 429 em %s %s: orçamento de espera de %.0fs esgotado; sem nova retentativa.",
                     method,
@@ -559,6 +559,8 @@ class C6BankClient:
                     budget,
                 )
                 return response
+            if retry_after > remaining:
+                retry_after = remaining
             attempt += 1
             slept += retry_after
             logger.warning(
@@ -570,7 +572,8 @@ class C6BankClient:
                 retry_after,
                 " (Retry-After)" if honored else " (backoff)",
             )
-            time.sleep(retry_after)
+            if retry_after > 0:
+                time.sleep(retry_after)
 
     def _parse_rfc7807_error(self, response):
         """
