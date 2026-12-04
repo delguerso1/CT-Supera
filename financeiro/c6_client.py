@@ -8,6 +8,8 @@ import requests
 import json
 import logging
 import base64
+import fcntl
+import tempfile
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -22,10 +24,14 @@ logger = logging.getLogger(__name__)
 # Mensagem estável para logs de operação (certificado/credencial mTLS).
 C6_MTLS_LOG_MESSAGE = "C6 mTLS/credentials invalid or certificate expired"
 
-# Spike arrest do gateway C6: 5 requisições/segundo. 4/s deixa folga.
+# Spike arrest do gateway C6: 5 requisições/segundo. 4/s deixa folga
+# somando gunicorn (vários workers) e o cron de sincronização.
 _DEFAULT_REQUESTS_PER_SECOND = 4.0
 _DEFAULT_429_MAX_RETRIES = 3
-_MAX_RETRY_AFTER_SECONDS = 60.0
+# gunicorn de produção usa --timeout 120. A soma das esperas de 429
+# fica bem abaixo disso para o worker não ser morto no meio do retry.
+_MAX_RETRY_AFTER_SECONDS = 8.0
+_MAX_RETRY_SLEEP_TOTAL = 15.0
 
 
 def _path_exists_safe(path: Path) -> bool:
@@ -171,6 +177,59 @@ class C6RateLimiter:
                 self._next_slot = now + self.min_interval
             else:
                 self._next_slot += self.min_interval
+        if wait_for > 0:
+            self._sleep(wait_for)
+
+
+def c6_rate_limit_lock_path():
+    """Arquivo compartilhado por todos os processos do mesmo host (workers e cron)."""
+    configured = getattr(settings, "C6_BANK_RATE_LIMIT_PATH", None)
+    if configured:
+        return Path(configured)
+    return Path(tempfile.gettempdir()) / "ct-supera-c6-rate.lock"
+
+
+class C6SharedRateLimiter:
+    """
+    Mesma reserva de intervalo do C6RateLimiter, persistida num arquivo com
+    flock. Workers do gunicorn e o cron de sincronização dividem um único
+    orçamento de 4 req/s.
+    """
+
+    def __init__(self, requests_per_second=_DEFAULT_REQUESTS_PER_SECOND, sleep=None, clock=None, path=None):
+        rate = float(requests_per_second)
+        if rate <= 0:
+            raise ValueError("requests_per_second must be > 0")
+        self.requests_per_second = rate
+        self.min_interval = 1.0 / rate
+        self._sleep = sleep or time.sleep
+        self._clock = clock or time.time
+        self._path = Path(path) if path is not None else c6_rate_limit_lock_path()
+
+    def acquire(self):
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self._path, "a+") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                handle.seek(0)
+                raw = handle.read().strip()
+                try:
+                    next_slot = float(raw) if raw else 0.0
+                except ValueError:
+                    next_slot = 0.0
+                now = self._clock()
+                wait_for = next_slot - now
+                if wait_for < 0 or wait_for > 30:
+                    wait_for = 0.0
+                    next_slot = now + self.min_interval
+                else:
+                    next_slot += self.min_interval
+                handle.seek(0)
+                handle.truncate()
+                handle.write(f"{next_slot:.6f}")
+                handle.flush()
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
         if wait_for > 0:
             self._sleep(wait_for)
 
@@ -392,7 +451,7 @@ class C6BankClient:
         if rps <= 0:
             rps = _DEFAULT_REQUESTS_PER_SECOND
         if self._rate_limiter is None or self._rate_limiter_rps != rps:
-            self._rate_limiter = C6RateLimiter(rps)
+            self._rate_limiter = C6SharedRateLimiter(rps)
             self._rate_limiter_rps = rps
         return self._rate_limiter
 
@@ -437,6 +496,7 @@ class C6BankClient:
         if max_retries < 0:
             max_retries = 0
         attempt = 0
+        slept = 0.0
         while True:
             self._get_rate_limiter().acquire()
             response = requests.request(method, url, **kwargs)
@@ -460,7 +520,19 @@ class C6BankClient:
             honored = retry_after is not None
             if not honored:
                 retry_after = float(min(2 ** attempt, 8))
+            remaining = _MAX_RETRY_SLEEP_TOTAL - slept
+            if retry_after > remaining:
+                retry_after = remaining
+            if retry_after <= 0:
+                logger.error(
+                    "C6 HTTP 429 em %s %s: espera acumulada de %.0fs esgotada; sem nova retentativa.",
+                    method,
+                    url,
+                    slept,
+                )
+                return response
             attempt += 1
+            slept += retry_after
             logger.warning(
                 "C6 HTTP 429 em %s %s; retentativa %s/%s aguardando %.2fs%s.",
                 method,

@@ -7,7 +7,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from .c6_client import c6_client
+from .c6_client import c6_client, C6BankConfigurationError
 from .models import Mensalidade, TransacaoC6Bank
 
 logger = logging.getLogger(__name__)
@@ -55,6 +55,8 @@ def sincronizar_transacao_pix_c6(transacao: TransacaoC6Bank) -> dict | None:
 
     try:
         status_response = c6_client.get_pix_payment_status(transacao.txid)
+    except C6BankConfigurationError:
+        raise
     except Exception as e:
         logger.warning("Erro ao consultar cobrança PIX no C6 (txid=%s): %s", transacao.txid, e)
         return None

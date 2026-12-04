@@ -6,11 +6,11 @@ Agendar no cron (ex.: a cada 5–15 min):
 """
 import logging
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from financeiro.models import TransacaoC6Bank
 from financeiro.c6_checkout_sync import sincronizar_transacao_checkout_c6
-from financeiro.c6_client import C6BankError
+from financeiro.c6_client import C6_MTLS_LOG_MESSAGE, C6BankConfigurationError, C6BankError
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +34,11 @@ class Command(BaseCommand):
             try:
                 sincronizar_transacao_checkout_c6(transacao)
                 ok += 1
+            except C6BankConfigurationError:
+                logger.error(C6_MTLS_LOG_MESSAGE)
+                raise CommandError(
+                    "Sincronização de cartão interrompida: certificado ou credencial mTLS do C6 inválidos."
+                )
             except C6BankError as e:
                 logger.warning('sync checkout %s: C6 %s', transacao.id, e)
                 err += 1

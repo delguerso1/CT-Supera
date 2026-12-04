@@ -8,8 +8,9 @@ Agendar no cron (ex.: a cada 10 min), como fallback quando o webhook falhar:
 """
 import logging
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
+from financeiro.c6_client import C6_MTLS_LOG_MESSAGE, C6BankConfigurationError
 from financeiro.c6_pix_sync import sincronizar_transacao_pix_c6
 from financeiro.models import TransacaoC6Bank
 
@@ -51,7 +52,13 @@ class Command(BaseCommand):
 
         for transacao in qs:
             old_status = transacao.status
-            cobranca = sincronizar_transacao_pix_c6(transacao)
+            try:
+                cobranca = sincronizar_transacao_pix_c6(transacao)
+            except C6BankConfigurationError:
+                logger.error(C6_MTLS_LOG_MESSAGE)
+                raise CommandError(
+                    "Sincronização PIX interrompida: certificado ou credencial mTLS do C6 inválidos."
+                )
             transacao.refresh_from_db()
             processadas += 1
 
