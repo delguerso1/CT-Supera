@@ -8,14 +8,24 @@ import requests
 import json
 import logging
 import base64
+import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from django.conf import settings
 from django.core.cache import cache
 import os
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
+# Mensagem estável para logs de operação (certificado/credencial mTLS).
+C6_MTLS_LOG_MESSAGE = "C6 mTLS/credentials invalid or certificate expired"
+
+# Spike arrest do gateway C6: 5 requisições/segundo. 4/s deixa folga.
+_DEFAULT_REQUESTS_PER_SECOND = 4.0
+_DEFAULT_429_MAX_RETRIES = 3
+_MAX_RETRY_AFTER_SECONDS = 60.0
 
 
 def _path_exists_safe(path: Path) -> bool:
@@ -127,6 +137,60 @@ class C6BankMethodNotAllowedError(C6BankError):
     pass
 
 
+class C6BankConfigurationError(C6BankError):
+    """Credencial ou certificado mTLS inválido/expirado (invalid_client)."""
+    pass
+
+
+class C6RateLimiter:
+    """
+    Espaça chamadas HTTP para permanecer abaixo do spike arrest do C6.
+
+    Cada acquire() reserva o próximo intervalo (1/rps). A espera ocorre
+    fora do lock, então chamadas concorrentes no mesmo processo enfileiram
+    sem ultrapassar a taxa.
+    """
+
+    def __init__(self, requests_per_second=_DEFAULT_REQUESTS_PER_SECOND, sleep=None, clock=None):
+        rate = float(requests_per_second)
+        if rate <= 0:
+            raise ValueError("requests_per_second must be > 0")
+        self.requests_per_second = rate
+        self.min_interval = 1.0 / rate
+        self._sleep = sleep or time.sleep
+        self._clock = clock or time.monotonic
+        self._lock = threading.Lock()
+        self._next_slot = 0.0
+
+    def acquire(self):
+        with self._lock:
+            now = self._clock()
+            wait_for = self._next_slot - now
+            if wait_for < 0:
+                wait_for = 0.0
+                self._next_slot = now + self.min_interval
+            else:
+                self._next_slot += self.min_interval
+        if wait_for > 0:
+            self._sleep(wait_for)
+
+
+def _is_mtls_authentication_failure(status_code, error_data, raw_text):
+    """405/401 cujo corpo indica invalid_client ou falha de mTLS."""
+    if status_code not in (401, 405):
+        return False
+    parts = []
+    if isinstance(error_data, dict):
+        for key in ("error", "error_description", "type", "title", "detail", "message"):
+            value = error_data.get(key)
+            if value:
+                parts.append(str(value))
+    if raw_text:
+        parts.append(str(raw_text))
+    blob = " ".join(parts).lower()
+    return "invalid_client" in blob or "mtls authentication failed" in blob
+
+
 class C6BankClient:
     """
     Cliente para comunicação com a API do C6 Bank
@@ -153,6 +217,12 @@ class C6BankClient:
         
         # Configuração de certificados SSL
         self.cert_config = self._setup_certificates()
+        # Token em memória do processo: a sync reutiliza o mesmo access token
+        # sem reautenticar a cada cobrança (o cache do Django é só reforço).
+        self._access_token = None
+        self._access_token_deadline = 0.0
+        self._rate_limiter = None
+        self._rate_limiter_rps = None
         
     def _setup_certificates(self):
         """
@@ -316,7 +386,92 @@ class C6BankClient:
             logger.warning("Continuando sem certificados SSL")
             
         return cert_config
-    
+
+    def _get_rate_limiter(self):
+        rps = float(getattr(settings, "C6_BANK_REQUESTS_PER_SECOND", _DEFAULT_REQUESTS_PER_SECOND))
+        if rps <= 0:
+            rps = _DEFAULT_REQUESTS_PER_SECOND
+        if self._rate_limiter is None or self._rate_limiter_rps != rps:
+            self._rate_limiter = C6RateLimiter(rps)
+            self._rate_limiter_rps = rps
+        return self._rate_limiter
+
+    def _retry_after_seconds(self, response):
+        """Segundos de Retry-After, ou None se o header não existir/for inválido."""
+        header = response.headers.get("Retry-After") if response.headers else None
+        if header is None:
+            return None
+        raw = str(header).strip()
+        if not raw:
+            return None
+        try:
+            seconds = float(raw)
+        except ValueError:
+            seconds = None
+        if seconds is None:
+            try:
+                when = parsedate_to_datetime(raw)
+            except (TypeError, ValueError, IndexError, OverflowError):
+                return None
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            seconds = (when - datetime.now(timezone.utc)).total_seconds()
+        if seconds < 0:
+            seconds = 0.0
+        if seconds > _MAX_RETRY_AFTER_SECONDS:
+            logger.warning(
+                "C6 Retry-After=%.2fs acima do teto de %.0fs; usando o teto.",
+                seconds,
+                _MAX_RETRY_AFTER_SECONDS,
+            )
+            seconds = _MAX_RETRY_AFTER_SECONDS
+        return seconds
+
+    def _send_http(self, method, url, **kwargs):
+        """
+        Envia uma chamada ao C6 respeitando o limitador e, em HTTP 429,
+        repete com backoff. Honra Retry-After quando o gateway envia.
+        Não descarta o access token: 429 não é falha de autenticação.
+        """
+        max_retries = int(getattr(settings, "C6_BANK_429_MAX_RETRIES", _DEFAULT_429_MAX_RETRIES))
+        if max_retries < 0:
+            max_retries = 0
+        attempt = 0
+        while True:
+            self._get_rate_limiter().acquire()
+            response = requests.request(method, url, **kwargs)
+            if response.status_code != 429 or attempt >= max_retries:
+                if response.status_code == 429:
+                    logger.error(
+                        "C6 HTTP 429 persistente em %s %s após %s retentativa(s).",
+                        method,
+                        url,
+                        attempt,
+                    )
+                elif attempt:
+                    logger.info(
+                        "C6 %s %s concluída após %s retentativa(s) de HTTP 429.",
+                        method,
+                        url,
+                        attempt,
+                    )
+                return response
+            retry_after = self._retry_after_seconds(response)
+            honored = retry_after is not None
+            if not honored:
+                retry_after = float(min(2 ** attempt, 8))
+            attempt += 1
+            logger.warning(
+                "C6 HTTP 429 em %s %s; retentativa %s/%s aguardando %.2fs%s.",
+                method,
+                url,
+                attempt,
+                max_retries,
+                retry_after,
+                " (Retry-After)" if honored else " (backoff)",
+            )
+            time.sleep(retry_after)
+
     def _parse_rfc7807_error(self, response):
         """
         Parseia erros RFC 7807 da resposta da API do C6 Bank
@@ -353,7 +508,28 @@ class C6BankClient:
         timestamp = error_data.get('timestamp')
         correlation_id = error_data.get('correlation_id')
         detail = error_data.get('detail')
-        
+
+        # O gateway C6 devolve 405 (e às vezes 401) com invalid_client quando o
+        # certificado mTLS expirou. Isso não é "método HTTP não permitido".
+        if _is_mtls_authentication_failure(status_code, error_data, response.text):
+            logger.error(C6_MTLS_LOG_MESSAGE)
+            logger.error(
+                "Resposta C6 (mTLS/invalid_client): HTTP %s %s",
+                status_code,
+                (response.text or "")[:1000],
+            )
+            oauth_detail = None
+            if isinstance(error_data, dict):
+                oauth_detail = error_data.get("error_description") or error_data.get("error")
+            return C6BankConfigurationError(
+                type_uri=type_uri or "https://developers.c6bank.com.br/v1/error/invalid_client",
+                title="Autenticação mTLS inválida",
+                status=status if status else status_code,
+                timestamp=timestamp,
+                correlation_id=correlation_id,
+                detail=detail or oauth_detail or "MTLS authentication failed",
+            )
+
         # Se não tiver type, tenta inferir do status code
         if not type_uri:
             error_type_map = {
@@ -429,7 +605,11 @@ class C6BankClient:
         Obtém token de acesso OAuth2 do C6 Bank
         """
         cache_key = 'c6_bank_access_token'
-        
+
+        now = time.monotonic()
+        if self._access_token and now < self._access_token_deadline:
+            return self._access_token
+
         # Verifica se já existe um token válido no cache
         cached_token = cache.get(cache_key)
         if cached_token:
@@ -463,13 +643,14 @@ class C6BankClient:
             else:
                 logger.warning("Certificados SSL não encontrados - autenticação pode falhar")
             
-            # Faz a requisição de autenticação
-            response = requests.post(
+            # Faz a requisição de autenticação (também limitada e com retry de 429)
+            response = self._send_http(
+                "POST",
                 self.auth_url,
                 data=auth_data,
                 headers=headers,
                 cert=cert_tuple,
-                timeout=30
+                timeout=30,
             )
             
             logger.info(f"Resposta do servidor: Status {response.status_code}")
@@ -479,8 +660,11 @@ class C6BankClient:
                 access_token = token_data.get('access_token')
                 expires_in = token_data.get('expires_in', 3600)
                 
-                # Armazena o token no cache com tempo de expiração
-                cache.set(cache_key, access_token, expires_in - 60)  # -60 para renovar antes de expirar
+                # Reutiliza o token no processo e no cache até perto do expires_in.
+                ttl = max(int(expires_in) - 60, 30)
+                self._access_token = access_token
+                self._access_token_deadline = time.monotonic() + ttl
+                cache.set(cache_key, access_token, ttl)
                 
                 logger.info("Token de acesso obtido com sucesso")
                 return access_token
@@ -550,16 +734,16 @@ class C6BankClient:
             if data:
                 logger.info(f"Dados do payload (resumido): {json.dumps(data, indent=2, ensure_ascii=False)[:500]}...")
             
-            # Faz a requisição
+            # Faz a requisição (limitador + retry de 429 ficam em _send_http)
             try:
-                response = requests.request(
-                    method=method,
-                    url=url,
+                response = self._send_http(
+                    method,
+                    url,
                     headers=headers,
                     json=data,
                     params=params,
                     cert=cert_tuple,
-                    timeout=30
+                    timeout=30,
                 )
             except Exception as e:
                 logger.error(f"Erro na requisição HTTP: {str(e)}")
@@ -1769,7 +1953,8 @@ class C6BankClient:
                 }
                 headers.update(headers_extra)
                 cert_tuple = self.cert_config.get('cert') if self.cert_config.get('cert') else None
-                response = requests.get(
+                response = self._send_http(
+                    "GET",
                     url,
                     headers=headers,
                     cert=cert_tuple,

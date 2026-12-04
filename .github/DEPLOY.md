@@ -41,6 +41,18 @@ Use o workflow [`.github/workflows/rollback.yml`](workflows/rollback.yml) (manua
 
 O workflow [`.github/workflows/test.yml`](workflows/test.yml) roda em **pull requests** para `main` / `develop` e em push em `develop`.
 
+## Certificado mTLS do C6
+
+Depois do deploy, inclua no crontab do servidor (venv de produção, todos os dias às 9h):
+
+```
+0 9 * * * cd /root/ct-supera && /root/ct-supera/venv/bin/python manage.py check_c6_certificate --settings=app.settings_hostinger >> /root/ct-supera/logs/check_c6_certificate.log 2>&1
+```
+
+O comando usa o certificado já configurado em `C6_BANK_CERT_PATH` / `C6_BANK_PRODUCTION_CERT_PATH`. Não há migração nem variável obrigatória nova. Para o e-mail de alerta (30 dias ou menos, e certificado vencido), defina no `.env` do servidor `DJANGO_ADMINS=pessoa@ctsupera.com.br` (vários e-mails separados por vírgula). Sem isso, o alerta fica só no log e o comando sai com código 1.
+
+A sincronização PIX/boleto/cartão passa pelo limitador do cliente C6 (4 requisições/segundo, retentativa em HTTP 429). Não exige variável nova.
+
 ## Checklist antes de subir para `main`
 
 1. `python manage.py migrate` aplicável testado (ou confiar no deploy que roda migrate no servidor)

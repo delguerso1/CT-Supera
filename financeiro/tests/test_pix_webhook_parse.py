@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 
-from .c6_pix_sync import extrair_lista_pix_webhook
+from financeiro.c6_pix_sync import extrair_lista_pix_webhook
 
 
 class ExtrairListaPixWebhookTests(SimpleTestCase):
