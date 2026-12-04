@@ -190,14 +190,14 @@ def c6_rate_limit_lock_path():
     """
     Arquivo compartilhado por gunicorn e pelo cron.
 
-    O padrão fica em BASE_DIR/logs, não em /tmp: o serviço usa PrivateTmp,
-    então o /tmp do gunicorn não é o /tmp do cron.
+    O padrão fica em BASE_DIR/var/c6_rate_limit, não em /tmp: o serviço
+    usa PrivateTmp, então o /tmp do gunicorn não é o /tmp do cron.
     """
     directory = getattr(settings, "C6_BANK_RATE_LIMIT_DIR", None) or ""
     directory = directory.strip() if isinstance(directory, str) else directory
     if not directory:
         base = Path(getattr(settings, "BASE_DIR", Path.cwd()))
-        directory = base / "logs"
+        directory = base / "var" / "c6_rate_limit"
     path = Path(directory)
     path.mkdir(parents=True, exist_ok=True)
     return path / "ct-supera-c6-rate.lock"

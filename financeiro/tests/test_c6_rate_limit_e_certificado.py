@@ -22,6 +22,7 @@ from financeiro.c6_client import (
     C6BankTooManyRequestsError,
     C6RateLimiter,
     C6SharedRateLimiter,
+    c6_rate_limit_lock_path,
     _INTERACTIVE_RETRY_BUDGET,
     _INTERACTIVE_RETRY_CAP,
     c6_client,
@@ -80,6 +81,16 @@ class C6RateLimiterTests(SimpleTestCase):
             segundo.acquire()
             primeiro.acquire()
         self.assertEqual(sleeps, [0.25, 0.25])
+
+    def test_lock_padrao_fica_em_var_do_projeto(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with override_settings(C6_BANK_RATE_LIMIT_DIR="", BASE_DIR=tmp):
+                path = c6_rate_limit_lock_path()
+            self.assertEqual(
+                path,
+                Path(tmp) / "var" / "c6_rate_limit" / "ct-supera-c6-rate.lock",
+            )
+            self.assertTrue(path.parent.is_dir())
 
 
 class C6Retry429Tests(SimpleTestCase):

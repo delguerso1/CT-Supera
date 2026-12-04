@@ -76,6 +76,9 @@ backups/
 logs/
 *.log
 
+# Estado local do limitador C6 (flock). O rsync do deploy exclui var/.
+/var/
+
 # Temporary files
 *.tmp
 *.temp

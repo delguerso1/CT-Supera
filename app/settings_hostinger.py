@@ -269,7 +269,7 @@ else:  # sandbox (padrão)
 C6_BANK_SANDBOX_URL = os.getenv('C6_BANK_SANDBOX_URL', 'https://baas-api-sandbox.c6bank.info')
 C6_BANK_PRODUCTION_URL = os.getenv('C6_BANK_PRODUCTION_URL', 'https://baas-api.c6bank.info')
 
-# Diretório do arquivo compartilhado do limitador C6. Vazio = <BASE_DIR>/logs
+# Diretório do arquivo compartilhado do limitador C6. Vazio = <BASE_DIR>/var/c6_rate_limit
 # (não use /tmp: o gunicorn tem PrivateTmp e não vê o /tmp do cron).
 C6_BANK_RATE_LIMIT_DIR = os.getenv('C6_BANK_RATE_LIMIT_DIR', '')
 
