@@ -21,10 +21,14 @@ from financeiro.c6_client import (
     C6BankMethodNotAllowedError,
     C6BankTooManyRequestsError,
     C6RateLimiter,
+    C6SharedRateLimiter,
+    _INTERACTIVE_RETRY_BUDGET,
+    _INTERACTIVE_RETRY_CAP,
     c6_client,
+    c6_sync_calls,
 )
-from financeiro.models import Mensalidade
-from financeiro.views import MENSAGEM_PAGAMENTOS_INDISPONIVEIS
+from financeiro.models import Mensalidade, TransacaoC6Bank
+from financeiro.views import MENSAGEM_PAGAMENTOS_INDISPONIVEIS, MENSAGEM_TENTE_NOVAMENTE
 from usuarios.models import Usuario
 
 
@@ -59,6 +63,23 @@ class C6RateLimiterTests(SimpleTestCase):
         self.assertEqual(len(sleeps), 99)
         self.assertAlmostEqual(sum(sleeps), 99 * 0.25, places=6)
         self.assertLessEqual(limiter.requests_per_second, 4)
+
+    def test_duas_instancias_dividem_quatro_por_segundo(self):
+        sleeps = []
+        clock = {"t": 1_000.0}
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            clock["t"] += seconds
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "c6.lock"
+            primeiro = C6SharedRateLimiter(4, sleep=sleep, clock=lambda: clock["t"], path=path)
+            segundo = C6SharedRateLimiter(4, sleep=sleep, clock=lambda: clock["t"], path=path)
+            primeiro.acquire()
+            segundo.acquire()
+            primeiro.acquire()
+        self.assertEqual(sleeps, [0.25, 0.25])
 
 
 class C6Retry429Tests(SimpleTestCase):
@@ -138,6 +159,37 @@ class C6Retry429Tests(SimpleTestCase):
         pix = [url for _method, url, _headers in calls if "/cob/" in url]
         self.assertEqual(len(auth), 1)
         self.assertEqual(len(pix), 4)
+
+    def test_retry_after_longo_nao_passa_de_5s_nem_de_10s_no_total(self):
+        responses = [
+            _Response(200, {"access_token": "tok-run", "expires_in": 3600}),
+            _Response(429, {"title": "Muitas requisições"}, {"Retry-After": "120"}),
+            _Response(429, {"title": "Muitas requisições"}, {"Retry-After": "120"}),
+            _Response(429, {"title": "Muitas requisições"}, {"Retry-After": "120"}),
+        ]
+
+        def call(client):
+            with self.assertRaises(C6BankTooManyRequestsError):
+                client.get_pix_payment_status("abc")
+
+        _result, _calls, sleeps = self._run(responses, call)
+        esperas = [s for s in sleeps if s >= 1]
+        self.assertEqual(esperas, [_INTERACTIVE_RETRY_CAP, _INTERACTIVE_RETRY_CAP])
+        self.assertLessEqual(sum(esperas), _INTERACTIVE_RETRY_BUDGET)
+
+    def test_sync_pode_esperar_mais_que_o_pedido_web(self):
+        responses = [
+            _Response(200, {"access_token": "tok-run", "expires_in": 3600}),
+            _Response(429, {"title": "Muitas requisições"}, {"Retry-After": "12"}),
+            _Response(200, {"status": "ATIVA"}),
+        ]
+
+        def call(client):
+            with c6_sync_calls():
+                return client.get_pix_payment_status("abc")
+
+        _result, _calls, sleeps = self._run(responses, call)
+        self.assertIn(12.0, sleeps)
 
 
 class C6InvalidClientTests(SimpleTestCase):
@@ -349,3 +401,41 @@ class PagamentoIndisponivelViewTests(TestCase):
             response = self.api.post(f"/api/financeiro/pix/gerar/{self.mensalidade.id}/")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data["error"], MENSAGEM_PAGAMENTOS_INDISPONIVEIS)
+
+    @override_settings(C6_BANK_CHAVE_PIX="chave-teste")
+    def test_gerar_pix_pede_para_tentar_novamente_no_429(self):
+        erro = C6BankTooManyRequestsError(
+            type_uri="https://developers.c6bank.com.br/v1/error/too_many_requests",
+            title="Muitas requisições",
+            status=429,
+        )
+        with patch("financeiro.views.c6_client.create_pix_payment", side_effect=erro):
+            response = self.api.post(f"/api/financeiro/pix/gerar/{self.mensalidade.id}/")
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.data["error"], MENSAGEM_TENTE_NOVAMENTE)
+
+    def test_sync_pix_aborta_na_primeira_falha_de_mtls(self):
+        for indice in (1, 2):
+            TransacaoC6Bank.objects.create(
+                mensalidade=self.mensalidade,
+                tipo="pix",
+                valor=Decimal("160.00"),
+                status="pendente",
+                txid=f"txid-sync-mtls-{indice}",
+                data_expiracao=dj_timezone.now() + timedelta(hours=1),
+            )
+        chamadas = []
+
+        def falha(txid):
+            chamadas.append(txid)
+            raise self.erro
+
+        with patch("financeiro.c6_pix_sync.c6_client.get_pix_payment_status", side_effect=falha):
+            with self.assertLogs(
+                "financeiro.management.commands.sincronizar_pix_c6",
+                level="ERROR",
+            ) as logs:
+                with self.assertRaises(CommandError):
+                    call_command("sincronizar_pix_c6")
+        self.assertEqual(len(chamadas), 1)
+        self.assertEqual(sum(C6_MTLS_LOG_MESSAGE in message for message in logs.output), 1)

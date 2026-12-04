@@ -26,6 +26,7 @@ from .c6_client import (
     C6BankMethodNotAllowedError,
     C6BankInvalidRequestError,
     C6BankConfigurationError,
+    C6BankTooManyRequestsError,
     C6_MTLS_LOG_MESSAGE,
 )
 from .c6_checkout_sync import sincronizar_transacao_checkout_c6
@@ -55,6 +56,18 @@ def _resposta_pagamentos_indisponiveis():
     return Response(
         {"error": MENSAGEM_PAGAMENTOS_INDISPONIVEIS},
         status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+MENSAGEM_TENTE_NOVAMENTE = (
+    "O banco está ocupado no momento. Tente novamente em instantes."
+)
+
+
+def _resposta_tente_novamente():
+    return Response(
+        {"error": MENSAGEM_TENTE_NOVAMENTE},
+        status=status.HTTP_429_TOO_MANY_REQUESTS,
     )
 
 User = get_user_model()
@@ -761,6 +774,8 @@ class GerarPixAPIView(APIView):
 
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             error_message = str(e)
             logger.error(f"Erro ao gerar PIX C6 Bank: {error_message}")
@@ -819,6 +834,8 @@ class ConsultarStatusPixPorTransacaoAPIView(APIView):
 
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao consultar status PIX: {str(e)}")
             return Response({
@@ -898,6 +915,8 @@ class ConsultarStatusPixAPIView(APIView):
 
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao consultar status PIX: {str(e)}")
             return Response({
@@ -1162,6 +1181,8 @@ class CriarPagamentoBancarioAPIView(APIView):
 
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao criar pagamento bancário: {str(e)}")
             return Response({
@@ -1202,6 +1223,8 @@ class ConsultarCheckoutStatusAPIView(APIView):
 
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao consultar checkout: {str(e)}")
             return Response({
@@ -1846,6 +1869,8 @@ class GerarBoletoAPIView(APIView):
 
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except C6BankMethodNotAllowedError as e:
             # Erro 405 - Método não permitido
             # Retorna 405 ao invés de 500 para indicar erro do cliente (4xx)
@@ -2062,6 +2087,12 @@ class ConsultarBoletoAPIView(APIView):
                         'status': transacao.status
                     })
 
+                except C6BankTooManyRequestsError:
+                    return Response({
+                        'transacao': TransacaoC6BankSerializer(transacao).data,
+                        'status': transacao.status,
+                        'warning': MENSAGEM_TENTE_NOVAMENTE,
+                    })
                 except C6BankConfigurationError:
                     logger.error(C6_MTLS_LOG_MESSAGE)
                     return Response({
@@ -2085,6 +2116,8 @@ class ConsultarBoletoAPIView(APIView):
             
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao consultar boleto: {str(e)}")
             return Response({
@@ -2156,6 +2189,8 @@ class AlterarBoletoAPIView(APIView):
             
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao alterar boleto: {str(e)}")
             return Response({
@@ -2219,6 +2254,8 @@ class CancelarBoletoAPIView(APIView):
             
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao cancelar boleto: {str(e)}")
             return Response({
@@ -2268,6 +2305,8 @@ class DownloadBoletoPDFAPIView(APIView):
             
         except C6BankConfigurationError:
             return _resposta_pagamentos_indisponiveis()
+        except C6BankTooManyRequestsError:
+            return _resposta_tente_novamente()
         except Exception as e:
             logger.error(f"Erro ao obter PDF do boleto: {str(e)}")
             return Response({

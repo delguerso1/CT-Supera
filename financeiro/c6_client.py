@@ -8,6 +8,10 @@ import requests
 import json
 import logging
 import base64
+import contextlib
+import contextvars
+import fcntl
+import tempfile
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -22,10 +26,18 @@ logger = logging.getLogger(__name__)
 # Mensagem estável para logs de operação (certificado/credencial mTLS).
 C6_MTLS_LOG_MESSAGE = "C6 mTLS/credentials invalid or certificate expired"
 
-# Spike arrest do gateway C6: 5 requisições/segundo. 4/s deixa folga.
+# Spike arrest do gateway C6: 5 requisições/segundo. 4/s é o teto
+# somado entre os workers do gunicorn e o cron.
 _DEFAULT_REQUESTS_PER_SECOND = 4.0
 _DEFAULT_429_MAX_RETRIES = 3
-_MAX_RETRY_AFTER_SECONDS = 60.0
+# Pedidos HTTP (gunicorn --timeout 120): espera curta para não matar o worker.
+_INTERACTIVE_RETRY_CAP = 5.0
+_INTERACTIVE_RETRY_BUDGET = 10.0
+# Cron de sincronização pode esperar um pouco mais; não passa pelo gunicorn.
+_SYNC_RETRY_CAP = 15.0
+_SYNC_RETRY_BUDGET = 45.0
+
+_call_profile = contextvars.ContextVar("c6_call_profile", default="interactive")
 
 
 def _path_exists_safe(path: Path) -> bool:
@@ -173,6 +185,74 @@ class C6RateLimiter:
                 self._next_slot += self.min_interval
         if wait_for > 0:
             self._sleep(wait_for)
+
+
+def c6_rate_limit_lock_path():
+    """
+    Arquivo compartilhado por todos os processos do host.
+    Diretório: C6_BANK_RATE_LIMIT_DIR ou o temp do sistema.
+    """
+    directory = getattr(settings, "C6_BANK_RATE_LIMIT_DIR", None) or ""
+    directory = directory.strip() if isinstance(directory, str) else directory
+    if not directory:
+        directory = tempfile.gettempdir()
+    path = Path(directory)
+    path.mkdir(parents=True, exist_ok=True)
+    return path / "ct-supera-c6-rate.lock"
+
+
+class C6SharedRateLimiter:
+    """
+    Reserva o próximo intervalo num arquivo com flock.
+    Workers do gunicorn e o cron dividem um único orçamento (padrão 4 req/s).
+    """
+
+    def __init__(self, requests_per_second=_DEFAULT_REQUESTS_PER_SECOND, sleep=None, clock=None, path=None):
+        rate = float(requests_per_second)
+        if rate <= 0:
+            raise ValueError("requests_per_second must be > 0")
+        self.requests_per_second = rate
+        self.min_interval = 1.0 / rate
+        self._sleep = sleep or time.sleep
+        self._clock = clock or time.time
+        self._path = Path(path) if path is not None else c6_rate_limit_lock_path()
+
+    def acquire(self):
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self._path, "a+") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                handle.seek(0)
+                raw = handle.read().strip()
+                try:
+                    next_slot = float(raw) if raw else 0.0
+                except ValueError:
+                    next_slot = 0.0
+                now = self._clock()
+                wait_for = next_slot - now
+                if wait_for < 0 or wait_for > 30:
+                    wait_for = 0.0
+                    next_slot = now + self.min_interval
+                else:
+                    next_slot += self.min_interval
+                handle.seek(0)
+                handle.truncate()
+                handle.write(f"{next_slot:.6f}")
+                handle.flush()
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+        if wait_for > 0:
+            self._sleep(wait_for)
+
+
+@contextlib.contextmanager
+def c6_sync_calls():
+    """Marca as chamadas C6 deste bloco como job de sincronização (espera maior)."""
+    token = _call_profile.set("sync")
+    try:
+        yield
+    finally:
+        _call_profile.reset(token)
 
 
 def _is_mtls_authentication_failure(status_code, error_data, raw_text):
@@ -392,11 +472,16 @@ class C6BankClient:
         if rps <= 0:
             rps = _DEFAULT_REQUESTS_PER_SECOND
         if self._rate_limiter is None or self._rate_limiter_rps != rps:
-            self._rate_limiter = C6RateLimiter(rps)
+            self._rate_limiter = C6SharedRateLimiter(rps)
             self._rate_limiter_rps = rps
         return self._rate_limiter
 
-    def _retry_after_seconds(self, response):
+    def _retry_limits(self):
+        if _call_profile.get() == "sync":
+            return _SYNC_RETRY_CAP, _SYNC_RETRY_BUDGET
+        return _INTERACTIVE_RETRY_CAP, _INTERACTIVE_RETRY_BUDGET
+
+    def _retry_after_seconds(self, response, cap):
         """Segundos de Retry-After, ou None se o header não existir/for inválido."""
         header = response.headers.get("Retry-After") if response.headers else None
         if header is None:
@@ -418,13 +503,13 @@ class C6BankClient:
             seconds = (when - datetime.now(timezone.utc)).total_seconds()
         if seconds < 0:
             seconds = 0.0
-        if seconds > _MAX_RETRY_AFTER_SECONDS:
+        if seconds > cap:
             logger.warning(
                 "C6 Retry-After=%.2fs acima do teto de %.0fs; usando o teto.",
                 seconds,
-                _MAX_RETRY_AFTER_SECONDS,
+                cap,
             )
-            seconds = _MAX_RETRY_AFTER_SECONDS
+            seconds = cap
         return seconds
 
     def _send_http(self, method, url, **kwargs):
@@ -436,17 +521,20 @@ class C6BankClient:
         max_retries = int(getattr(settings, "C6_BANK_429_MAX_RETRIES", _DEFAULT_429_MAX_RETRIES))
         if max_retries < 0:
             max_retries = 0
+        per_cap, budget = self._retry_limits()
         attempt = 0
+        slept = 0.0
         while True:
             self._get_rate_limiter().acquire()
             response = requests.request(method, url, **kwargs)
             if response.status_code != 429 or attempt >= max_retries:
                 if response.status_code == 429:
                     logger.error(
-                        "C6 HTTP 429 persistente em %s %s após %s retentativa(s).",
+                        "C6 HTTP 429 persistente em %s %s após %s retentativa(s) (perfil %s).",
                         method,
                         url,
                         attempt,
+                        _call_profile.get(),
                     )
                 elif attempt:
                     logger.info(
@@ -456,11 +544,23 @@ class C6BankClient:
                         attempt,
                     )
                 return response
-            retry_after = self._retry_after_seconds(response)
+            retry_after = self._retry_after_seconds(response, per_cap)
             honored = retry_after is not None
             if not honored:
-                retry_after = float(min(2 ** attempt, 8))
+                retry_after = float(min(2 ** attempt, per_cap))
+            remaining = budget - slept
+            if retry_after > remaining:
+                retry_after = remaining
+            if retry_after <= 0:
+                logger.error(
+                    "C6 HTTP 429 em %s %s: orçamento de espera de %.0fs esgotado; sem nova retentativa.",
+                    method,
+                    url,
+                    budget,
+                )
+                return response
             attempt += 1
+            slept += retry_after
             logger.warning(
                 "C6 HTTP 429 em %s %s; retentativa %s/%s aguardando %.2fs%s.",
                 method,

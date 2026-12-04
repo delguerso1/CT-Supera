@@ -51,7 +51,9 @@ Depois do deploy, inclua no crontab do servidor (venv de produção, todos os di
 
 O comando usa o certificado já configurado em `C6_BANK_CERT_PATH` / `C6_BANK_PRODUCTION_CERT_PATH`. Não há migração nem variável obrigatória nova. Para o e-mail de alerta (30 dias ou menos, e certificado vencido), defina no `.env` do servidor `DJANGO_ADMINS=pessoa@ctsupera.com.br` (vários e-mails separados por vírgula). Sem isso, o alerta fica só no log e o comando sai com código 1.
 
-A sincronização PIX/boleto/cartão passa pelo limitador do cliente C6 (4 requisições/segundo, retentativa em HTTP 429). Não exige variável nova.
+Os arquivos em `certificados/` não vão no git. O rsync do deploy exclui essa pasta e não usa `--delete-excluded`, então o deploy **não apaga** `cert.crt` nem `cert.key` que já estão em `/root/ct-supera/certificados/`. Não remova essa pasta no servidor.
+
+A sincronização PIX/boleto/cartão e as requisições dos workers compartilham um limitador de 4 req/s (arquivo com `flock`). Diretório opcional: `C6_BANK_RATE_LIMIT_DIR` (padrão: temp do sistema). Retentativa de HTTP 429: até 5s por espera e 10s no total nas requisições web; o cron pode esperar mais.
 
 ## Checklist antes de subir para `main`
 

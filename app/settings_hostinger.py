@@ -269,6 +269,9 @@ else:  # sandbox (padrão)
 C6_BANK_SANDBOX_URL = os.getenv('C6_BANK_SANDBOX_URL', 'https://baas-api-sandbox.c6bank.info')
 C6_BANK_PRODUCTION_URL = os.getenv('C6_BANK_PRODUCTION_URL', 'https://baas-api.c6bank.info')
 
+# Diretório do arquivo compartilhado do limitador C6 (workers + cron). Vazio = temp do sistema.
+C6_BANK_RATE_LIMIT_DIR = os.getenv('C6_BANK_RATE_LIMIT_DIR', '')
+
 # Wellhub (Gympass) Booking API
 WELLHUB_API_BASE_URL = os.getenv(
     'WELLHUB_API_BASE_URL',
