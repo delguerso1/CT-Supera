@@ -69,11 +69,13 @@ Exemplo no crontab (todos os dias às 9h):
 
 O comando `check_c6_certificate` lê o `C6_BANK_CERT_PATH` do processo (em produção, o certificado de `C6_BANK_ENVIRONMENT=production`) e calcula os dias até `notAfter`. Com 30 dias ou menos, ou certificado já vencido, grava ERROR e envia e-mail aos `ADMINS`. Sem `DJANGO_ADMINS`, só grava o log e termina com código 1. Não há migração.
 
-Crontab diário às 9h, no venv do servidor:
+O deploy em produção reescreve o crontab e grava esta linha (09:00, venv do servidor):
 
 ```
 0 9 * * * cd /root/ct-supera && /root/ct-supera/venv/bin/python manage.py check_c6_certificate --settings=app.settings_hostinger >> /root/ct-supera/logs/check_c6_certificate.log 2>&1
 ```
+
+O limitador de 4 req/s grava o arquivo de espera em `var/c6_rate_limit/` (gunicorn e cron compartilham essa pasta; `/tmp` não serve por causa do `PrivateTmp`).
 
 ### Outros
 

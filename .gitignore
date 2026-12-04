@@ -76,10 +76,22 @@ backups/
 logs/
 *.log
 
+# Estado local do limitador C6 (flock). O rsync do deploy exclui var/.
+/var/
+
 # Temporary files
 *.tmp
 *.temp
 tatus
+
+# Certificados mTLS do C6 Bank — só no servidor, nunca no git.
+# Veja certificados/README.md
+certificados/**/*.crt
+certificados/**/*.key
+certificados/**/*.pem
+certificados/**/*.pfx
+certificados/**/*.p12
+certificados/**/*.zip
 
 # SSH Keys (NUNCA commitar chaves!)
 *.pem

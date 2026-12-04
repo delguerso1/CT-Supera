@@ -43,7 +43,7 @@ O workflow [`.github/workflows/test.yml`](workflows/test.yml) roda em **pull req
 
 ## Certificado mTLS do C6
 
-Depois do deploy, inclua no crontab do servidor (venv de produção, todos os dias às 9h):
+O workflow de deploy reescreve o crontab do root e já inclui a checagem diária (09:00):
 
 ```
 0 9 * * * cd /root/ct-supera && /root/ct-supera/venv/bin/python manage.py check_c6_certificate --settings=app.settings_hostinger >> /root/ct-supera/logs/check_c6_certificate.log 2>&1
@@ -51,7 +51,9 @@ Depois do deploy, inclua no crontab do servidor (venv de produção, todos os di
 
 O comando usa o certificado já configurado em `C6_BANK_CERT_PATH` / `C6_BANK_PRODUCTION_CERT_PATH`. Não há migração nem variável obrigatória nova. Para o e-mail de alerta (30 dias ou menos, e certificado vencido), defina no `.env` do servidor `DJANGO_ADMINS=pessoa@ctsupera.com.br` (vários e-mails separados por vírgula). Sem isso, o alerta fica só no log e o comando sai com código 1.
 
-A sincronização PIX/boleto/cartão passa pelo limitador do cliente C6 (4 requisições/segundo, retentativa em HTTP 429). Não exige variável nova.
+Os arquivos em `certificados/` não vão no git. O rsync do deploy exclui essa pasta e não usa `--delete-excluded`, então o deploy **não apaga** `cert.crt` nem `cert.key` que já estão em `/root/ct-supera/certificados/`. Não remova essa pasta no servidor.
+
+A sincronização PIX/boleto/cartão e as requisições dos workers compartilham um limitador de 4 req/s. O arquivo de `flock` fica em `var/c6_rate_limit/` dentro do projeto (não em `/tmp`: o gunicorn usa `PrivateTmp`). O rsync exclui `var/`, então o deploy não apaga esse estado. Diretório opcional: `C6_BANK_RATE_LIMIT_DIR`. Retentativa de HTTP 429: até 5s por espera e 10s no total nas requisições web; o cron pode esperar mais.
 
 ## Checklist antes de subir para `main`
 
