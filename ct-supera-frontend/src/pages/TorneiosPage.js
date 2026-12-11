@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
 import { INSCRITOS } from './maratonaInscritos';
+import { ORGANIZACAO } from './maratonaJogos';
 import './TorneiosPage.css';
 
 const GRUPOS = [
@@ -17,12 +18,11 @@ const GRUPOS = [
   },
   {
     id: 'sabado-tarde',
-    titulo: 'Sábado | Domingo',
+    titulo: 'Sábado | Tarde',
     categorias: [
       { nome: 'Feminino Iniciante' },
       { nome: 'Feminino Intermediário' },
       { nome: 'Iniciante Masculino' },
-      { nome: 'Master 80+ Masculino' },
     ],
   },
   {
@@ -38,7 +38,6 @@ const GRUPOS = [
     id: 'domingo-tarde',
     titulo: 'Domingo | Tarde',
     categorias: [
-      { nome: 'Sub-18 Feminino' },
       { nome: 'Sub-16 Masculino' },
       { nome: 'Intermediário Masculino' },
       { nome: 'Quarteto Misto' },
@@ -50,22 +49,16 @@ const CATEGORIAS = GRUPOS.flatMap((grupo) =>
   grupo.categorias.map((categoria) => ({ ...categoria, grupo: grupo.titulo }))
 );
 
-const FASES = [
-  {
-    nome: 'Fase de grupos',
-    detalhe: 'Grupos e confrontos desta categoria ainda serão definidos.',
-  },
-  {
-    nome: 'Eliminatória',
-    detalhe: 'A chave será montada depois da fase de grupos.',
-  },
-];
 
 function TorneiosPage() {
   const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
   const [aba, setAba] = useState('duplas');
   const categoria = CATEGORIAS.find((item) => item.nome === categoriaNome) || CATEGORIAS[0];
   const equipes = INSCRITOS[categoria.nome] || [];
+  const organizacao = ORGANIZACAO[categoria.nome];
+  const fases = organizacao
+    ? [...new Set(organizacao.jogos.map((jogo) => jogo.fase))]
+    : [];
 
   return (
     <div className="torneios-page">
@@ -122,18 +115,47 @@ function TorneiosPage() {
 
           <div className="torneios-grid">
             <div className="torneios-card">
-              <h3>Fases e jogos</h3>
-              <ul className="torneios-fases">
-                {FASES.map((fase) => (
-                  <li key={fase.nome}>
-                    <div>
-                      <strong>{fase.nome}</strong>
-                      <span>{fase.detalhe}</span>
+              <h3>Grupos e jogos</h3>
+              {organizacao ? (
+                <>
+                  <div className="torneios-grupos">
+                    {organizacao.grupos.map((grupo) => (
+                      <div key={grupo.nome} className="torneios-grupo-card">
+                        <h4>{grupo.nome}</h4>
+                        <ul>
+                          {grupo.equipes.map((equipe) => (
+                            <li key={equipe}>{equipe}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                  {fases.map((fase) => (
+                    <div key={fase} className="torneios-fase">
+                      <h4>{fase}</h4>
+                      <ol className="torneios-jogos">
+                        {organizacao.jogos
+                          .filter((jogo) => jogo.fase === fase)
+                          .map((jogo) => (
+                            <li key={jogo.n}>
+                              <span className="torneios-jogos__n">Jogo {jogo.n}</span>
+                              <span>
+                                {jogo.a} <em>x</em> {jogo.b}
+                              </span>
+                            </li>
+                          ))}
+                      </ol>
                     </div>
-                    <em>A definir</em>
-                  </li>
-                ))}
-              </ul>
+                  ))}
+                  <p className="torneios-criterio">
+                    Classificação: 1) maior número de vitórias · 2) maior saldo · 3) confronto direto
+                  </p>
+                </>
+              ) : (
+                <p className="torneios-equipes__vazio">
+                  Grupos e confrontos desta categoria ainda serão definidos.
+                </p>
+              )}
             </div>
 
             <div className="torneios-card">
@@ -171,23 +193,36 @@ function TorneiosPage() {
                     ))}
                   </ol>
                 )
+              ) : organizacao ? (
+                organizacao.grupos.map((grupo) => (
+                  <div key={grupo.nome} className="torneios-fase">
+                    <h4>{grupo.nome}</h4>
+                    <table className="torneios-tabela">
+                      <thead>
+                        <tr>
+                          <th>Pos</th>
+                          <th>Equipe</th>
+                          <th>Vitórias</th>
+                          <th>Saldo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {grupo.equipes.map((equipe, indice) => (
+                          <tr key={equipe}>
+                            <td>{indice + 1}</td>
+                            <td>{equipe}</td>
+                            <td>—</td>
+                            <td>—</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))
               ) : (
-              <table className="torneios-tabela">
-                <thead>
-                  <tr>
-                    <th>Pos</th>
-                    <th>Equipe</th>
-                    <th>Pts</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td colSpan={3} className="torneios-tabela__vazio">
-                      A classificação aparece quando os jogos desta categoria começarem.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                <p className="torneios-equipes__vazio">
+                  A classificação aparece quando os jogos desta categoria começarem.
+                </p>
               )}
             </div>
           </div>
