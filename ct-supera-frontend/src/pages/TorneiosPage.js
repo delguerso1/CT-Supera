@@ -61,7 +61,7 @@ function usuarioPodeRegistrar() {
 }
 
 function classificar(grupo, jogos, placares, categoria) {
-  const stats = new Map(grupo.equipes.map((equipe) => [equipe, { equipe, vitorias: 0, saldo: 0 }]));
+  const stats = new Map(grupo.equipes.map((equipe) => [equipe, { equipe, vitorias: 0, saldo: 0, pontos: 0 }]));
   jogos
     .filter((jogo) => jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos')
     .forEach((jogo) => {
@@ -71,6 +71,8 @@ function classificar(grupo, jogos, placares, categoria) {
       const b = stats.get(jogo.b);
       a.saldo += placar.pontos_a - placar.pontos_b;
       b.saldo += placar.pontos_b - placar.pontos_a;
+      a.pontos += placar.pontos_a;
+      b.pontos += placar.pontos_b;
       if (placar.pontos_a > placar.pontos_b) a.vitorias += 1;
       else b.vitorias += 1;
     });
@@ -86,6 +88,57 @@ function classificar(grupo, jogos, placares, categoria) {
   return [...stats.values()].sort(
     (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || confrontoDireto(x.equipe, y.equipe)
   );
+}
+
+function grupoCompleto(grupo, jogos, placares, categoria) {
+  const doGrupo = jogos.filter(
+    (jogo) =>
+      (jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos') &&
+      grupo.equipes.includes(jogo.a) &&
+      grupo.equipes.includes(jogo.b)
+  );
+  return doGrupo.length > 0 && doGrupo.every((jogo) => placares[`${categoria}|${jogo.n}`]);
+}
+
+function resolverNome(nome, organizacao, placares, categoria, profundidade = 0) {
+  if (profundidade > 10) return nome;
+  const { grupos, jogos } = organizacao;
+
+  let m = nome.match(/^(\d+)º do Grupo ([A-Z])$/);
+  if (m) {
+    const grupo = grupos.find((g) => g.nome === `Grupo ${m[2]}`);
+    if (!grupo || !grupoCompleto(grupo, jogos, placares, categoria)) return nome;
+    const tabela = classificar(grupo, jogos, placares, categoria);
+    return tabela[Number(m[1]) - 1]?.equipe || nome;
+  }
+
+  m = nome.match(/^(\d+)º geral$/);
+  if (m || nome === '2º melhor geral') {
+    if (!grupos.every((g) => grupoCompleto(g, jogos, placares, categoria))) return nome;
+    const tabelas = grupos.map((g) => classificar(g, jogos, placares, categoria));
+    const ordenar = (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos;
+    if (nome === '2º melhor geral') {
+      const segundos = tabelas.map((t) => t[1]).filter(Boolean).sort(ordenar);
+      return segundos[0]?.equipe || nome;
+    }
+    const vencedores = tabelas.map((t) => t[0]).filter(Boolean).sort(ordenar);
+    return vencedores[Number(m[1]) - 1]?.equipe || nome;
+  }
+
+  m = nome.match(/^(Vencedor|Perdedor) do jogo (\d+)$/);
+  if (m) {
+    const jogo = jogos.find((j) => j.n === Number(m[2]));
+    const placar = jogo && placares[`${categoria}|${jogo.n}`];
+    if (!placar) return nome;
+    const vencedorBruto = placar.pontos_a > placar.pontos_b ? jogo.a : jogo.b;
+    const perdedorBruto = placar.pontos_a > placar.pontos_b ? jogo.b : jogo.a;
+    return resolverNome(
+      m[1] === 'Vencedor' ? vencedorBruto : perdedorBruto,
+      organizacao, placares, categoria, profundidade + 1
+    );
+  }
+
+  return nome;
 }
 
 function TorneiosPage() {
@@ -218,7 +271,19 @@ function TorneiosPage() {
                             <li key={jogo.n}>
                               <span className="torneios-jogos__n">Jogo {jogo.n}</span>
                               <span className="torneios-jogos__confronto">
-                                {jogo.a} <em>x</em> {jogo.b}
+                                {(() => {
+                                  const nomeA = resolverNome(jogo.a, organizacao, placares, categoria.nome);
+                                  const nomeB = resolverNome(jogo.b, organizacao, placares, categoria.nome);
+                                  return (
+                                    <>
+                                      {nomeA}
+                                      {nomeA !== jogo.a && <small> ({jogo.a})</small>}
+                                      {' '}<em>x</em>{' '}
+                                      {nomeB}
+                                      {nomeB !== jogo.b && <small> ({jogo.b})</small>}
+                                    </>
+                                  );
+                                })()}
                               </span>
                               {(() => {
                                 const chave = `${categoria.nome}|${jogo.n}`;
