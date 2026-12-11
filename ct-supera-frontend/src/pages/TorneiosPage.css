@@ -395,3 +395,39 @@
   color: #5d727a;
   font-size: 0.9rem;
 }
+.torneios-jogos__confronto {
+  flex: 1;
+}
+.torneios-jogos__placar {
+  flex: none;
+  color: #1f6c86;
+  font-size: 1.05rem;
+}
+.torneios-jogos__editar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.torneios-jogos__editar input {
+  width: 3.4rem;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid #c4d4da;
+  border-radius: 8px;
+  font: inherit;
+  text-align: center;
+}
+.torneios-jogos__editar button {
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: #1f6c86;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.torneios-jogos__editar button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

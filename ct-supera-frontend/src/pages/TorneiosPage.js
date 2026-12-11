@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
 import { INSCRITOS } from './maratonaInscritos';
 import { ORGANIZACAO } from './maratonaJogos';
+import api from '../services/api';
 import './TorneiosPage.css';
 
 const GRUPOS = [
@@ -50,12 +51,89 @@ const CATEGORIAS = GRUPOS.flatMap((grupo) =>
 );
 
 
+function usuarioPodeRegistrar() {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    return Boolean(localStorage.getItem('token')) && ['professor', 'gerente'].includes(user?.tipo);
+  } catch {
+    return false;
+  }
+}
+
+function classificar(grupo, jogos, placares, categoria) {
+  const stats = new Map(grupo.equipes.map((equipe) => [equipe, { equipe, vitorias: 0, saldo: 0 }]));
+  jogos
+    .filter((jogo) => jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos')
+    .forEach((jogo) => {
+      const placar = placares[`${categoria}|${jogo.n}`];
+      if (!placar || !stats.has(jogo.a) || !stats.has(jogo.b)) return;
+      const a = stats.get(jogo.a);
+      const b = stats.get(jogo.b);
+      a.saldo += placar.pontos_a - placar.pontos_b;
+      b.saldo += placar.pontos_b - placar.pontos_a;
+      if (placar.pontos_a > placar.pontos_b) a.vitorias += 1;
+      else b.vitorias += 1;
+    });
+  const confrontoDireto = (x, y) => {
+    const jogo = jogos.find(
+      (j) => (j.a === x && j.b === y) || (j.a === y && j.b === x)
+    );
+    const placar = jogo && placares[`${categoria}|${jogo.n}`];
+    if (!placar) return 0;
+    const vencedor = placar.pontos_a > placar.pontos_b ? jogo.a : jogo.b;
+    return vencedor === x ? -1 : 1;
+  };
+  return [...stats.values()].sort(
+    (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || confrontoDireto(x.equipe, y.equipe)
+  );
+}
+
 function TorneiosPage() {
   const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
   const [aba, setAba] = useState('duplas');
   const categoria = CATEGORIAS.find((item) => item.nome === categoriaNome) || CATEGORIAS[0];
   const equipes = INSCRITOS[categoria.nome] || [];
   const organizacao = ORGANIZACAO[categoria.nome];
+  const [placares, setPlacares] = useState({});
+  const [edicao, setEdicao] = useState({});
+  const [salvando, setSalvando] = useState(null);
+  const podeRegistrar = usuarioPodeRegistrar();
+
+  useEffect(() => {
+    api
+      .get('torneios/placares/')
+      .then(({ data }) => {
+        const mapa = {};
+        data.forEach((p) => {
+          mapa[`${p.categoria}|${p.jogo}`] = p;
+        });
+        setPlacares(mapa);
+      })
+      .catch(() => {});
+  }, []);
+
+  const salvarPlacar = async (jogo) => {
+    const chave = `${categoria.nome}|${jogo.n}`;
+    const atual = placares[chave];
+    const valores = edicao[chave] || {};
+    const pontosA = valores.a ?? atual?.pontos_a;
+    const pontosB = valores.b ?? atual?.pontos_b;
+    if (pontosA === undefined || pontosB === undefined || pontosA === '' || pontosB === '') return;
+    setSalvando(chave);
+    try {
+      const { data } = await api.put('torneios/placares/', {
+        categoria: categoria.nome,
+        jogo: jogo.n,
+        pontos_a: Number(pontosA),
+        pontos_b: Number(pontosB),
+      });
+      setPlacares((prev) => ({ ...prev, [chave]: data }));
+    } catch {
+      window.alert('Não foi possível salvar o placar. Confira o login e tente de novo.');
+    } finally {
+      setSalvando(null);
+    }
+  };
   const fases = organizacao
     ? [...new Set(organizacao.jogos.map((jogo) => jogo.fase))]
     : [];
@@ -139,9 +217,57 @@ function TorneiosPage() {
                           .map((jogo) => (
                             <li key={jogo.n}>
                               <span className="torneios-jogos__n">Jogo {jogo.n}</span>
-                              <span>
+                              <span className="torneios-jogos__confronto">
                                 {jogo.a} <em>x</em> {jogo.b}
                               </span>
+                              {(() => {
+                                const chave = `${categoria.nome}|${jogo.n}`;
+                                const placar = placares[chave];
+                                if (!podeRegistrar) {
+                                  return placar ? (
+                                    <strong className="torneios-jogos__placar">
+                                      {placar.pontos_a} x {placar.pontos_b}
+                                    </strong>
+                                  ) : null;
+                                }
+                                const valores = edicao[chave] || {};
+                                return (
+                                  <span className="torneios-jogos__editar">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      aria-label={`Pontos de ${jogo.a}`}
+                                      value={valores.a ?? placar?.pontos_a ?? ''}
+                                      onChange={(e) =>
+                                        setEdicao((prev) => ({
+                                          ...prev,
+                                          [chave]: { ...prev[chave], a: e.target.value },
+                                        }))
+                                      }
+                                    />
+                                    <em>x</em>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      aria-label={`Pontos de ${jogo.b}`}
+                                      value={valores.b ?? placar?.pontos_b ?? ''}
+                                      onChange={(e) =>
+                                        setEdicao((prev) => ({
+                                          ...prev,
+                                          [chave]: { ...prev[chave], b: e.target.value },
+                                        }))
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={salvando === chave}
+                                      onClick={() => salvarPlacar(jogo)}
+                                    >
+                                      {salvando === chave ? 'Salvando…' : 'Salvar'}
+                                    </button>
+                                  </span>
+                                );
+                              })()}
                             </li>
                           ))}
                       </ol>
@@ -207,14 +333,16 @@ function TorneiosPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {grupo.equipes.map((equipe, indice) => (
-                          <tr key={equipe}>
-                            <td>{indice + 1}</td>
-                            <td>{equipe}</td>
-                            <td>—</td>
-                            <td>—</td>
-                          </tr>
-                        ))}
+                        {classificar(grupo, organizacao.jogos, placares, categoria.nome).map(
+                          (linha, indice) => (
+                            <tr key={linha.equipe}>
+                              <td>{indice + 1}</td>
+                              <td>{linha.equipe}</td>
+                              <td>{linha.vitorias}</td>
+                              <td>{linha.saldo > 0 ? `+${linha.saldo}` : linha.saldo}</td>
+                            </tr>
+                          )
+                        )}
                       </tbody>
                     </table>
                   </div>

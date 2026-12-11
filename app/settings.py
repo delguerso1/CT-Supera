@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     'funcionarios',
     'financeiro',
     'wellhub',
+    'torneios',
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',
@@ -253,6 +254,20 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'seuemail@gmail.com')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'sua_senha')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'administracao@ctsupera.com.br')
+SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+
+
+def _admin_emails(raw):
+    admins = []
+    for part in (raw or "").split(","):
+        email = part.strip()
+        if email:
+            admins.append((email, email))
+    return admins
+
+
+# Destinatários de mail_admins (alerta do certificado C6). Vazio = só log.
+ADMINS = _admin_emails(os.getenv("DJANGO_ADMINS", ""))
 
 # URL do frontend para links de ativação
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:3000')
@@ -302,6 +317,10 @@ else:  # sandbox (padrão)
 # URLs mantidas para compatibilidade
 C6_BANK_SANDBOX_URL = os.getenv('C6_BANK_SANDBOX_URL', 'https://baas-api-sandbox.c6bank.info')
 C6_BANK_PRODUCTION_URL = os.getenv('C6_BANK_PRODUCTION_URL', 'https://baas-api.c6bank.info')
+
+# Diretório do arquivo compartilhado do limitador C6. Vazio = <BASE_DIR>/var/c6_rate_limit
+# (não use /tmp: o gunicorn tem PrivateTmp e não vê o /tmp do cron).
+C6_BANK_RATE_LIMIT_DIR = os.getenv('C6_BANK_RATE_LIMIT_DIR', '')
 
 # Wellhub (Gympass) Booking API
 WELLHUB_API_BASE_URL = os.getenv(
