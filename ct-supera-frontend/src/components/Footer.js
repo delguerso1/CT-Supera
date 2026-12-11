@@ -47,6 +47,7 @@ function Footer() {
         <a href="/#quem-somos" style={styles.link}>Quem Somos</a>
         <a href="/supera-news" style={styles.link}>Supera News</a>
         <a href="/galeria" style={styles.link}>Galeria de Fotos</a>
+        <a href="/torneios" style={styles.link}>Torneios</a>
         <a href="/trabalhe-conosco" style={styles.link}>Trabalhe conosco</a>
         <a href="/agendamento" style={styles.link}>Agende sua Aula</a>
       </div>

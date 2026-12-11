@@ -309,6 +309,9 @@ function Navbar() {
           <Link to="/galeria" style={styles.navLink}>
             Galeria de Fotos
           </Link>
+          <Link to="/torneios" style={styles.navLink}>
+            Torneios
+          </Link>
           <Link to="/trabalhe-conosco" style={styles.navLink}>
             Trabalhe conosco
           </Link>
@@ -428,6 +431,13 @@ function Navbar() {
             onClick={() => setShowMobileMenu(false)}
           >
             Galeria de Fotos
+          </Link>
+          <Link 
+            to="/torneios" 
+            style={styles.mobileNavLink}
+            onClick={() => setShowMobileMenu(false)}
+          >
+            Torneios
           </Link>
           <Link 
             to="/trabalhe-conosco" 

@@ -24,6 +24,7 @@ export const PAGE_META = {
   agendamento: metaFor('/agendamento'),
   superaNews: metaFor('/supera-news'),
   galeria: metaFor('/galeria'),
+  torneios: metaFor('/torneios'),
   trabalheConosco: metaFor('/trabalhe-conosco'),
 };
 

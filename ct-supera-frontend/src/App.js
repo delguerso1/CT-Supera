@@ -14,6 +14,7 @@ import EsqueciMinhaSenha from './pages/EsqueciMinhaSenha';
 import RedefinirSenha from './pages/RedefinirSenha';
 import AtivarConta from './pages/AtivarConta';
 import TrabalheConoscoPage from './pages/TrabalheConoscoPage';
+import TorneiosPage from './pages/TorneiosPage';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import './App.css';
@@ -98,6 +99,7 @@ function App() {
         <main className="main-content-offset">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/torneios" element={<TorneiosPage />} />
           <Route path="/supera-news" element={<SuperaNews />} />
           <Route path="/alunos" element={<Navigate to="/" replace />} />
           <Route path="/formacao-atletas" element={<Navigate to="/" replace />} />
