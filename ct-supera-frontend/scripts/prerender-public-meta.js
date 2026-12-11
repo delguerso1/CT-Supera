@@ -28,14 +28,14 @@ function pageUrl(pagePath) {
 }
 
 function assertRoutes() {
-  if (!Array.isArray(routes.pages) || routes.pages.length !== 5) {
-    fail(`Esperadas 5 rotas públicas, encontrado ${routes.pages && routes.pages.length}`);
+  if (!Array.isArray(routes.pages) || routes.pages.length !== 6) {
+    fail(`Esperadas 6 rotas públicas, encontrado ${routes.pages && routes.pages.length}`);
   }
   if (routes.siteUrl !== 'https://ctsupera.com.br') {
     fail(`siteUrl deve ser https://ctsupera.com.br, encontrado ${routes.siteUrl}`);
   }
   const paths = routes.pages.map((page) => page.path);
-  for (const required of ['/', '/agendamento', '/supera-news', '/galeria', '/trabalhe-conosco']) {
+  for (const required of ['/', '/agendamento', '/supera-news', '/galeria', '/torneios', '/trabalhe-conosco']) {
     if (!paths.includes(required)) fail(`Rota pública ausente: ${required}`);
   }
   for (const page of routes.pages) {
@@ -71,7 +71,7 @@ function assertSourceHtml() {
 
   const sitemap = fs.readFileSync(path.join(root, 'public', 'sitemap.xml'), 'utf8');
   const locs = sitemap.match(/<loc>[^<]+<\/loc>/g) || [];
-  if (locs.length !== 5) fail(`sitemap deve ter 5 URLs, encontrado ${locs.length}`);
+  if (locs.length !== 6) fail(`sitemap deve ter 6 URLs, encontrado ${locs.length}`);
   for (const loc of locs) {
     if (!loc.startsWith('<loc>https://ctsupera.com.br')) {
       fail(`sitemap com URL fora do host canônico: ${loc}`);
