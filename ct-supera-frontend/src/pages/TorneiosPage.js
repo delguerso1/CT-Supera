@@ -1,0 +1,428 @@
+import React, { useEffect, useState } from 'react';
+import Seo from '../components/Seo';
+import { PAGE_META } from '../seo/pageMeta';
+import { INSCRITOS } from './maratonaInscritos';
+import { ORGANIZACAO } from './maratonaJogos';
+import api from '../services/api';
+import './TorneiosPage.css';
+
+const GRUPOS = [
+  {
+    id: 'sabado-manha',
+    titulo: 'Sábado | Manhã',
+    categorias: [
+      { nome: 'Misto Iniciante' },
+      { nome: 'Misto Intermediário' },
+      { nome: 'Misto Sub-16' },
+      { nome: 'Master 80+ Feminino' },
+    ],
+  },
+  {
+    id: 'sabado-tarde',
+    titulo: 'Sábado | Tarde',
+    categorias: [
+      { nome: 'Feminino Iniciante' },
+      { nome: 'Feminino Intermediário' },
+      { nome: 'Iniciante Masculino' },
+    ],
+  },
+  {
+    id: 'domingo-manha',
+    titulo: 'Domingo | Manhã',
+    categorias: [
+      { nome: 'Pró Masculino', nota: 'Com premiação em dinheiro' },
+      { nome: 'Sub-18 Masculino' },
+      { nome: 'Sub-16 Feminino' },
+    ],
+  },
+  {
+    id: 'domingo-tarde',
+    titulo: 'Domingo | Tarde',
+    categorias: [
+      { nome: 'Sub-16 Masculino' },
+      { nome: 'Intermediário Masculino' },
+      { nome: 'Quarteto Misto' },
+    ],
+  },
+];
+
+const CATEGORIAS = GRUPOS.flatMap((grupo) =>
+  grupo.categorias.map((categoria) => ({ ...categoria, grupo: grupo.titulo }))
+);
+
+
+function usuarioPodeRegistrar() {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    return Boolean(localStorage.getItem('token')) && ['professor', 'gerente'].includes(user?.tipo);
+  } catch {
+    return false;
+  }
+}
+
+function classificar(grupo, jogos, placares, categoria) {
+  const stats = new Map(grupo.equipes.map((equipe) => [equipe, { equipe, vitorias: 0, saldo: 0, pontos: 0 }]));
+  jogos
+    .filter((jogo) => jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos')
+    .forEach((jogo) => {
+      const placar = placares[`${categoria}|${jogo.n}`];
+      if (!placar || !stats.has(jogo.a) || !stats.has(jogo.b)) return;
+      const a = stats.get(jogo.a);
+      const b = stats.get(jogo.b);
+      a.saldo += placar.pontos_a - placar.pontos_b;
+      b.saldo += placar.pontos_b - placar.pontos_a;
+      a.pontos += placar.pontos_a;
+      b.pontos += placar.pontos_b;
+      if (placar.pontos_a > placar.pontos_b) a.vitorias += 1;
+      else b.vitorias += 1;
+    });
+  const confrontoDireto = (x, y) => {
+    const jogo = jogos.find(
+      (j) => (j.a === x && j.b === y) || (j.a === y && j.b === x)
+    );
+    const placar = jogo && placares[`${categoria}|${jogo.n}`];
+    if (!placar) return 0;
+    const vencedor = placar.pontos_a > placar.pontos_b ? jogo.a : jogo.b;
+    return vencedor === x ? -1 : 1;
+  };
+  return [...stats.values()].sort(
+    (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || confrontoDireto(x.equipe, y.equipe)
+  );
+}
+
+function grupoCompleto(grupo, jogos, placares, categoria) {
+  const doGrupo = jogos.filter(
+    (jogo) =>
+      (jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos') &&
+      grupo.equipes.includes(jogo.a) &&
+      grupo.equipes.includes(jogo.b)
+  );
+  return doGrupo.length > 0 && doGrupo.every((jogo) => placares[`${categoria}|${jogo.n}`]);
+}
+
+function resolverNome(nome, organizacao, placares, categoria, profundidade = 0) {
+  if (profundidade > 10) return nome;
+  const { grupos, jogos } = organizacao;
+
+  let m = nome.match(/^(\d+)º do Grupo ([A-Z])$/);
+  if (m) {
+    const grupo = grupos.find((g) => g.nome === `Grupo ${m[2]}`);
+    if (!grupo || !grupoCompleto(grupo, jogos, placares, categoria)) return nome;
+    const tabela = classificar(grupo, jogos, placares, categoria);
+    return tabela[Number(m[1]) - 1]?.equipe || nome;
+  }
+
+  m = nome.match(/^(\d+)º geral$/);
+  if (m || nome === '2º melhor geral') {
+    if (!grupos.every((g) => grupoCompleto(g, jogos, placares, categoria))) return nome;
+    const tabelas = grupos.map((g) => classificar(g, jogos, placares, categoria));
+    const ordenar = (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos;
+    if (nome === '2º melhor geral') {
+      const segundos = tabelas.map((t) => t[1]).filter(Boolean).sort(ordenar);
+      return segundos[0]?.equipe || nome;
+    }
+    const vencedores = tabelas.map((t) => t[0]).filter(Boolean).sort(ordenar);
+    return vencedores[Number(m[1]) - 1]?.equipe || nome;
+  }
+
+  m = nome.match(/^(Vencedor|Perdedor) do jogo (\d+)$/);
+  if (m) {
+    const jogo = jogos.find((j) => j.n === Number(m[2]));
+    const placar = jogo && placares[`${categoria}|${jogo.n}`];
+    if (!placar) return nome;
+    const vencedorBruto = placar.pontos_a > placar.pontos_b ? jogo.a : jogo.b;
+    const perdedorBruto = placar.pontos_a > placar.pontos_b ? jogo.b : jogo.a;
+    return resolverNome(
+      m[1] === 'Vencedor' ? vencedorBruto : perdedorBruto,
+      organizacao, placares, categoria, profundidade + 1
+    );
+  }
+
+  return nome;
+}
+
+function TorneiosPage() {
+  const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
+  const [aba, setAba] = useState('duplas');
+  const categoria = CATEGORIAS.find((item) => item.nome === categoriaNome) || CATEGORIAS[0];
+  const equipes = INSCRITOS[categoria.nome] || [];
+  const organizacao = ORGANIZACAO[categoria.nome];
+  const [placares, setPlacares] = useState({});
+  const [edicao, setEdicao] = useState({});
+  const [salvando, setSalvando] = useState(null);
+  const podeRegistrar = usuarioPodeRegistrar();
+
+  useEffect(() => {
+    api
+      .get('torneios/placares/')
+      .then(({ data }) => {
+        const mapa = {};
+        data.forEach((p) => {
+          mapa[`${p.categoria}|${p.jogo}`] = p;
+        });
+        setPlacares(mapa);
+      })
+      .catch(() => {});
+  }, []);
+
+  const salvarPlacar = async (jogo) => {
+    const chave = `${categoria.nome}|${jogo.n}`;
+    const atual = placares[chave];
+    const valores = edicao[chave] || {};
+    const pontosA = valores.a ?? atual?.pontos_a;
+    const pontosB = valores.b ?? atual?.pontos_b;
+    if (pontosA === undefined || pontosB === undefined || pontosA === '' || pontosB === '') return;
+    setSalvando(chave);
+    try {
+      const { data } = await api.put('torneios/placares/', {
+        categoria: categoria.nome,
+        jogo: jogo.n,
+        pontos_a: Number(pontosA),
+        pontos_b: Number(pontosB),
+      });
+      setPlacares((prev) => ({ ...prev, [chave]: data }));
+    } catch {
+      window.alert('Não foi possível salvar o placar. Confira o login e tente de novo.');
+    } finally {
+      setSalvando(null);
+    }
+  };
+  const fases = organizacao
+    ? [...new Set(organizacao.jogos.map((jogo) => jogo.fase))]
+    : [];
+
+  return (
+    <div className="torneios-page">
+      <Seo {...PAGE_META.torneios} />
+
+      <header className="torneios-hero">
+        <div className="torneios-hero__inner">
+          <p className="torneios-hero__kicker">5ª Maratona Web Turbo · {categoria.grupo}</p>
+          <div className="torneios-hero__row">
+            <div>
+              <h1>5ª Maratona</h1>
+              <p className="torneios-hero__local">12 e 13 de dezembro · Praia de Itaipuaçu</p>
+            </div>
+            <span className="torneios-hero__status">Em planejamento</span>
+          </div>
+        </div>
+      </header>
+
+      <div className="torneios-wrap">
+        <section className="torneios-categorias" aria-label="Categorias da maratona">
+          <div className="torneios-categorias__head">
+            <h2>Categorias</h2>
+            <p>{CATEGORIAS.length} categorias</p>
+          </div>
+          {GRUPOS.map((grupo) => (
+            <div key={grupo.id} className="torneios-grupo">
+              <h3>{grupo.titulo}</h3>
+              <div className="torneios-pills">
+                {grupo.categorias.map((item) => {
+                  const ativa = item.nome === categoria.nome;
+                  return (
+                    <button
+                      key={item.nome}
+                      type="button"
+                      className={ativa ? 'torneios-pill is-active' : 'torneios-pill'}
+                      aria-pressed={ativa}
+                      onClick={() => setCategoriaNome(item.nome)}
+                    >
+                      {item.nome}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="torneios-painel" aria-label={categoria.nome}>
+          <div className="torneios-painel__titulo">
+            <p>Categoria selecionada · {categoria.grupo}</p>
+            <h2>{categoria.nome}</h2>
+            {categoria.nota ? <p className="torneios-painel__nota">{categoria.nota}</p> : null}
+          </div>
+
+          <div className="torneios-grid">
+            <div className="torneios-card">
+              <h3>Grupos e jogos</h3>
+              {organizacao ? (
+                <>
+                  <div className="torneios-grupos">
+                    {organizacao.grupos.map((grupo) => (
+                      <div key={grupo.nome} className="torneios-grupo-card">
+                        <h4>{grupo.nome}</h4>
+                        <ul>
+                          {grupo.equipes.map((equipe) => (
+                            <li key={equipe}>{equipe}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                  {fases.map((fase) => (
+                    <div key={fase} className="torneios-fase">
+                      <h4>{fase}</h4>
+                      <ol className="torneios-jogos">
+                        {organizacao.jogos
+                          .filter((jogo) => jogo.fase === fase)
+                          .map((jogo) => (
+                            <li key={jogo.n}>
+                              <span className="torneios-jogos__n">Jogo {jogo.n}</span>
+                              <span className="torneios-jogos__confronto">
+                                {(() => {
+                                  const nomeA = resolverNome(jogo.a, organizacao, placares, categoria.nome);
+                                  const nomeB = resolverNome(jogo.b, organizacao, placares, categoria.nome);
+                                  return (
+                                    <>
+                                      {nomeA}
+                                      {nomeA !== jogo.a && <small> ({jogo.a})</small>}
+                                      {' '}<em>x</em>{' '}
+                                      {nomeB}
+                                      {nomeB !== jogo.b && <small> ({jogo.b})</small>}
+                                    </>
+                                  );
+                                })()}
+                              </span>
+                              {(() => {
+                                const chave = `${categoria.nome}|${jogo.n}`;
+                                const placar = placares[chave];
+                                if (!podeRegistrar) {
+                                  return placar ? (
+                                    <strong className="torneios-jogos__placar">
+                                      {placar.pontos_a} x {placar.pontos_b}
+                                    </strong>
+                                  ) : null;
+                                }
+                                const valores = edicao[chave] || {};
+                                return (
+                                  <span className="torneios-jogos__editar">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      aria-label={`Pontos de ${jogo.a}`}
+                                      value={valores.a ?? placar?.pontos_a ?? ''}
+                                      onChange={(e) =>
+                                        setEdicao((prev) => ({
+                                          ...prev,
+                                          [chave]: { ...prev[chave], a: e.target.value },
+                                        }))
+                                      }
+                                    />
+                                    <em>x</em>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      aria-label={`Pontos de ${jogo.b}`}
+                                      value={valores.b ?? placar?.pontos_b ?? ''}
+                                      onChange={(e) =>
+                                        setEdicao((prev) => ({
+                                          ...prev,
+                                          [chave]: { ...prev[chave], b: e.target.value },
+                                        }))
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={salvando === chave}
+                                      onClick={() => salvarPlacar(jogo)}
+                                    >
+                                      {salvando === chave ? 'Salvando…' : 'Salvar'}
+                                    </button>
+                                  </span>
+                                );
+                              })()}
+                            </li>
+                          ))}
+                      </ol>
+                    </div>
+                  ))}
+                  <p className="torneios-criterio">
+                    Classificação: 1) maior número de vitórias · 2) maior saldo · 3) confronto direto
+                  </p>
+                </>
+              ) : (
+                <p className="torneios-equipes__vazio">
+                  Grupos e confrontos desta categoria ainda serão definidos.
+                </p>
+              )}
+            </div>
+
+            <div className="torneios-card">
+              <div className="torneios-abas" role="tablist" aria-label="Resultados da categoria">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === 'classificacao'}
+                  className={aba === 'classificacao' ? 'is-active' : ''}
+                  onClick={() => setAba('classificacao')}
+                >
+                  Classificação
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === 'duplas'}
+                  className={aba === 'duplas' ? 'is-active' : ''}
+                  onClick={() => setAba('duplas')}
+                >
+                  Duplas inscritas
+                </button>
+              </div>
+
+              {aba === 'duplas' ? (
+                equipes.length === 0 ? (
+                  <p className="torneios-equipes__vazio">Nenhuma dupla inscrita nesta categoria.</p>
+                ) : (
+                  <ol className="torneios-equipes">
+                    {equipes.map((equipe) => (
+                      <li key={equipe.atletas.join('|')}>
+                        <strong>{equipe.atletas.join(' / ')}</strong>
+                        {equipe.ct ? <span>{equipe.ct}</span> : null}
+                      </li>
+                    ))}
+                  </ol>
+                )
+              ) : organizacao ? (
+                organizacao.grupos.map((grupo) => (
+                  <div key={grupo.nome} className="torneios-fase">
+                    <h4>{grupo.nome}</h4>
+                    <table className="torneios-tabela">
+                      <thead>
+                        <tr>
+                          <th>Pos</th>
+                          <th>Equipe</th>
+                          <th>Vitórias</th>
+                          <th>Saldo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {classificar(grupo, organizacao.jogos, placares, categoria.nome).map(
+                          (linha, indice) => (
+                            <tr key={linha.equipe}>
+                              <td>{indice + 1}</td>
+                              <td>{linha.equipe}</td>
+                              <td>{linha.vitorias}</td>
+                              <td>{linha.saldo > 0 ? `+${linha.saldo}` : linha.saldo}</td>
+                            </tr>
+                          )
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                ))
+              ) : (
+                <p className="torneios-equipes__vazio">
+                  A classificação aparece quando os jogos desta categoria começarem.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default TorneiosPage;

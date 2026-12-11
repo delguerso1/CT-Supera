@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     'funcionarios',
     'financeiro',
     'wellhub',
+    'torneios',
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',

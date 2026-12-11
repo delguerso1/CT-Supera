@@ -31,6 +31,7 @@ urlpatterns = [
     path('api/usuarios/', include('usuarios.urls')),
     path('api/cts/', include('ct.urls')),
     path('api/wellhub/', include('wellhub.urls')),
+    path('api/torneios/', include('torneios.urls')),
     # Rota catch-all para servir o frontend React
     re_path(r'^.*$', serve_frontend, name='frontend'),
 ]
