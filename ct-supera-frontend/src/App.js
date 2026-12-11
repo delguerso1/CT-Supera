@@ -14,6 +14,7 @@ import EsqueciMinhaSenha from './pages/EsqueciMinhaSenha';
 import RedefinirSenha from './pages/RedefinirSenha';
 import AtivarConta from './pages/AtivarConta';
 import TrabalheConoscoPage from './pages/TrabalheConoscoPage';
+import TorneiosPage from './pages/TorneiosPage';
 import CoraRetorno from './pages/CoraRetorno';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -103,6 +104,7 @@ function App() {
           <Route path="/alunos" element={<Navigate to="/" replace />} />
           <Route path="/formacao-atletas" element={<Navigate to="/" replace />} />
           <Route path="/galeria" element={<GaleriaFotos />} />
+          <Route path="/torneios" element={<TorneiosPage />} />
           <Route path="/trabalhe-conosco" element={<TrabalheConoscoPage />} />
           <Route path="/integracao/cora/retorno" element={<CoraRetorno />} />
           <Route path="/login" element={<LoginPage />} />

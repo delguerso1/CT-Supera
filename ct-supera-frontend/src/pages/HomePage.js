@@ -56,11 +56,11 @@ function HomePage() {
             </span>
           </div>
           <h1 className="home-hero__title">
-            CT Supera — vôlei de praia, esporte e saúde
+            <span className="home-hero__title-name">CT Supera</span>
+            <span className="home-hero__title-sub">Centro de Treinamento de Vôlei</span>
           </h1>
           <p className="home-hero__subtitle">
-            Treino, exercício físico e bem-estar na praia. Formando campeões dentro e fora das
-            quadras.
+            Vôlei de praia em Maricá. Treino, exercício físico e bem-estar na praia.
           </p>
           <Link to="/agendamento" className="home-cta agendamento-button">
             Agendar aula experimental

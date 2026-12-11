@@ -41,6 +41,14 @@ export const PAGE_META = {
     image: DEFAULT_IMAGE,
     path: '/galeria',
   },
+  torneios: {
+    title: '5ª Maratona Web Turbo | Torneios | CT Supera',
+    description:
+      '5ª Maratona Web Turbo do CT Supera em Maricá: categorias, fases, classificação e ranking de entrada.',
+    keywords: 'maratona web turbo, torneios vôlei de praia, CT Supera, Maricá',
+    image: DEFAULT_IMAGE,
+    path: '/torneios',
+  },
   trabalheConosco: {
     title: 'Trabalhe Conosco | Educação Física e Vôlei de Praia | CT Supera',
     description:

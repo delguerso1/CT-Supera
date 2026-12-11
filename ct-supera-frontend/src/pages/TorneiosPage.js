@@ -1,0 +1,200 @@
+import React, { useState } from 'react';
+import Seo from '../components/Seo';
+import { PAGE_META } from '../seo/pageMeta';
+import { INSCRITOS } from './maratonaInscritos';
+import './TorneiosPage.css';
+
+const GRUPOS = [
+  {
+    id: 'sabado-manha',
+    titulo: 'Sábado | Manhã',
+    categorias: [
+      { nome: 'Misto Iniciante' },
+      { nome: 'Misto Intermediário' },
+      { nome: 'Misto Sub-16' },
+      { nome: 'Master 80+ Feminino' },
+    ],
+  },
+  {
+    id: 'sabado-tarde',
+    titulo: 'Sábado | Domingo',
+    categorias: [
+      { nome: 'Feminino Iniciante' },
+      { nome: 'Feminino Intermediário' },
+      { nome: 'Iniciante Masculino' },
+      { nome: 'Master 80+ Masculino' },
+    ],
+  },
+  {
+    id: 'domingo-manha',
+    titulo: 'Domingo | Manhã',
+    categorias: [
+      { nome: 'Pró Masculino', nota: 'Com premiação em dinheiro' },
+      { nome: 'Sub-18 Masculino' },
+      { nome: 'Sub-16 Feminino' },
+    ],
+  },
+  {
+    id: 'domingo-tarde',
+    titulo: 'Domingo | Tarde',
+    categorias: [
+      { nome: 'Sub-18 Feminino' },
+      { nome: 'Sub-16 Masculino' },
+      { nome: 'Intermediário Masculino' },
+      { nome: 'Quarteto Misto' },
+    ],
+  },
+];
+
+const CATEGORIAS = GRUPOS.flatMap((grupo) =>
+  grupo.categorias.map((categoria) => ({ ...categoria, grupo: grupo.titulo }))
+);
+
+const FASES = [
+  {
+    nome: 'Fase de grupos',
+    detalhe: 'Grupos e confrontos desta categoria ainda serão definidos.',
+  },
+  {
+    nome: 'Eliminatória',
+    detalhe: 'A chave será montada depois da fase de grupos.',
+  },
+];
+
+function TorneiosPage() {
+  const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
+  const [aba, setAba] = useState('duplas');
+  const categoria = CATEGORIAS.find((item) => item.nome === categoriaNome) || CATEGORIAS[0];
+  const equipes = INSCRITOS[categoria.nome] || [];
+
+  return (
+    <div className="torneios-page">
+      <Seo {...PAGE_META.torneios} />
+
+      <header className="torneios-hero">
+        <div className="torneios-hero__inner">
+          <p className="torneios-hero__kicker">5ª Maratona Web Turbo · {categoria.grupo}</p>
+          <div className="torneios-hero__row">
+            <div>
+              <h1>5ª Maratona</h1>
+              <p className="torneios-hero__local">12 e 13 de dezembro · Praia de Itaipuaçu</p>
+            </div>
+            <span className="torneios-hero__status">Em planejamento</span>
+          </div>
+        </div>
+      </header>
+
+      <div className="torneios-wrap">
+        <section className="torneios-categorias" aria-label="Categorias da maratona">
+          <div className="torneios-categorias__head">
+            <h2>Categorias</h2>
+            <p>{CATEGORIAS.length} categorias</p>
+          </div>
+          {GRUPOS.map((grupo) => (
+            <div key={grupo.id} className="torneios-grupo">
+              <h3>{grupo.titulo}</h3>
+              <div className="torneios-pills">
+                {grupo.categorias.map((item) => {
+                  const ativa = item.nome === categoria.nome;
+                  return (
+                    <button
+                      key={item.nome}
+                      type="button"
+                      className={ativa ? 'torneios-pill is-active' : 'torneios-pill'}
+                      aria-pressed={ativa}
+                      onClick={() => setCategoriaNome(item.nome)}
+                    >
+                      {item.nome}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="torneios-painel" aria-label={categoria.nome}>
+          <div className="torneios-painel__titulo">
+            <p>Categoria selecionada · {categoria.grupo}</p>
+            <h2>{categoria.nome}</h2>
+            {categoria.nota ? <p className="torneios-painel__nota">{categoria.nota}</p> : null}
+          </div>
+
+          <div className="torneios-grid">
+            <div className="torneios-card">
+              <h3>Fases e jogos</h3>
+              <ul className="torneios-fases">
+                {FASES.map((fase) => (
+                  <li key={fase.nome}>
+                    <div>
+                      <strong>{fase.nome}</strong>
+                      <span>{fase.detalhe}</span>
+                    </div>
+                    <em>A definir</em>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="torneios-card">
+              <div className="torneios-abas" role="tablist" aria-label="Resultados da categoria">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === 'classificacao'}
+                  className={aba === 'classificacao' ? 'is-active' : ''}
+                  onClick={() => setAba('classificacao')}
+                >
+                  Classificação
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === 'duplas'}
+                  className={aba === 'duplas' ? 'is-active' : ''}
+                  onClick={() => setAba('duplas')}
+                >
+                  Duplas inscritas
+                </button>
+              </div>
+
+              {aba === 'duplas' ? (
+                equipes.length === 0 ? (
+                  <p className="torneios-equipes__vazio">Nenhuma dupla inscrita nesta categoria.</p>
+                ) : (
+                  <ol className="torneios-equipes">
+                    {equipes.map((equipe) => (
+                      <li key={equipe.atletas.join('|')}>
+                        <strong>{equipe.atletas.join(' / ')}</strong>
+                        {equipe.ct ? <span>{equipe.ct}</span> : null}
+                      </li>
+                    ))}
+                  </ol>
+                )
+              ) : (
+              <table className="torneios-tabela">
+                <thead>
+                  <tr>
+                    <th>Pos</th>
+                    <th>Equipe</th>
+                    <th>Pts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colSpan={3} className="torneios-tabela__vazio">
+                      A classificação aparece quando os jogos desta categoria começarem.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default TorneiosPage;

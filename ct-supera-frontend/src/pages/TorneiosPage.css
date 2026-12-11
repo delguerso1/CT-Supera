@@ -1,0 +1,332 @@
+.torneios-page {
+  background: #f4f7f8;
+  color: #16323c;
+  text-align: left;
+}
+
+.torneios-hero {
+  background:
+    linear-gradient(115deg, rgba(31, 108, 134, 0.16), rgba(224, 204, 152, 0.28)),
+    #e7f1f4;
+  border-bottom: 1px solid rgba(31, 108, 134, 0.12);
+}
+
+.torneios-hero__inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2.25rem 1.25rem 2rem;
+}
+
+.torneios-hero__kicker {
+  display: inline-block;
+  margin: 0 0 0.85rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f6c86;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.torneios-hero__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.torneios-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: #14323c;
+}
+
+.torneios-hero__local {
+  margin: 0.55rem 0 0;
+  color: #1f6c86;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.torneios-hero__status {
+  flex: none;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  background: #1f6c86;
+  color: #fff;
+  font-weight: 700;
+}
+
+.torneios-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.torneios-categorias,
+.torneios-card {
+  background: #fff;
+  border: 1px solid rgba(31, 108, 134, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 50, 60, 0.04);
+}
+
+.torneios-categorias {
+  padding: 1.15rem 1.15rem 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.torneios-categorias__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.torneios-categorias__head h2,
+.torneios-painel__titulo h2,
+.torneios-card h3 {
+  margin: 0;
+  color: #14323c;
+}
+
+.torneios-categorias__head p,
+.torneios-painel__titulo p {
+  margin: 0;
+  color: #5d727a;
+}
+
+.torneios-grupo {
+  padding: 0.85rem 0 1rem;
+  border-top: 1px solid rgba(31, 108, 134, 0.1);
+}
+
+.torneios-grupo h3 {
+  margin: 0 0 0.65rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1f6c86;
+}
+
+.torneios-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.torneios-pill {
+  border: 1px solid rgba(31, 108, 134, 0.18);
+  background: #f7fbfc;
+  color: #1f4d5c;
+  border-radius: 999px;
+  padding: 0.45rem 0.8rem;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.torneios-pill.is-active {
+  background: #1f6c86;
+  border-color: #1f6c86;
+  color: #fff;
+}
+
+.torneios-painel__titulo {
+  margin: 0.4rem 0 0.85rem;
+}
+
+.torneios-painel__titulo p {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1f6c86;
+}
+
+.torneios-painel__titulo h2 {
+  font-size: 1.6rem;
+}
+
+.torneios-painel__nota {
+  margin: 0.35rem 0 0;
+  color: #8a6a22;
+  font-weight: 700;
+}
+
+.torneios-equipes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: equipe;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.torneios-equipes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: #f4f7f8;
+}
+
+.torneios-equipes strong {
+  font-weight: 700;
+}
+
+.torneios-equipes strong::before {
+  counter-increment: equipe;
+  content: counter(equipe) ". ";
+  color: #1f6c86;
+}
+
+.torneios-equipes li > span {
+  flex: none;
+  max-width: 42%;
+  color: #5d727a;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.torneios-equipes__vazio {
+  margin: 0;
+  color: #5d727a;
+}
+
+.torneios-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.torneios-card {
+  padding: 1rem;
+}
+
+.torneios-card h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.85rem;
+}
+
+.torneios-fases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.torneios-fases li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: #f4f7f8;
+}
+
+.torneios-fases strong,
+.torneios-fases span {
+  display: block;
+}
+
+.torneios-fases span {
+  margin-top: 0.25rem;
+  color: #5d727a;
+  font-size: 0.92rem;
+}
+
+.torneios-fases em {
+  flex: none;
+  align-self: center;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a6a22;
+}
+
+.torneios-abas {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+.torneios-abas button {
+  border: 0;
+  background: #eef3f5;
+  color: #355861;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.torneios-abas button.is-active {
+  background: #1f6c86;
+  color: #fff;
+}
+
+.torneios-tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.torneios-tabela th {
+  text-align: left;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7b8e96;
+  padding: 0.45rem 0.35rem;
+  border-bottom: 1px solid #e6eef1;
+}
+
+.torneios-tabela th:last-child,
+.torneios-tabela td:last-child {
+  text-align: right;
+}
+
+.torneios-tabela__vazio {
+  padding: 1.4rem 0.35rem;
+  color: #5d727a;
+  text-align: left !important;
+  line-height: 1.45;
+}
+
+@media (max-width: 800px) {
+  .torneios-hero__row,
+  .torneios-categorias__head,
+  .torneios-fases li,
+  .torneios-equipes li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .torneios-equipes li > span {
+    max-width: none;
+    text-align: left;
+  }
+
+  .torneios-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .torneios-abas {
+    flex-wrap: wrap;
+  }
+}
