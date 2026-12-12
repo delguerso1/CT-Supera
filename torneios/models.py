@@ -21,3 +21,23 @@ class Placar(models.Model):
 
     def __str__(self):
         return f"{self.categoria} · jogo {self.jogo}: {self.pontos_a}x{self.pontos_b}"
+
+
+class FotoPodio(models.Model):
+    """Foto do Hall da Fama: 1º, 2º e 3º de cada categoria."""
+
+    categoria = models.CharField(max_length=80)
+    posicao = models.PositiveSmallIntegerField()
+    foto = models.ImageField(upload_to="hall-da-fama/")
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="fotos_podio_enviadas",
+    )
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("categoria", "posicao")
+        ordering = ["categoria", "posicao"]
+
+    def __str__(self):
+        return f"{self.categoria} · {self.posicao}º lugar"

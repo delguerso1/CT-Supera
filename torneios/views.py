@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from usuarios.permissions import IsStaffCT
 
-from .models import Placar
+from .models import FotoPodio, Placar
 
 
 def _serializar(placar):
@@ -59,3 +59,42 @@ class PlacaresAPIView(APIView):
                       "atualizado_por": request.user},
         )
         return Response(_serializar(placar))
+
+
+def _serializar_foto(foto, request):
+    return {
+        "categoria": foto.categoria,
+        "posicao": foto.posicao,
+        "foto_url": request.build_absolute_uri(foto.foto.url),
+        "atualizado_em": foto.atualizado_em.isoformat(),
+    }
+
+
+class FotosPodioAPIView(APIView):
+    """Hall da Fama: leitura pública; envio de foto só de professor/gerente."""
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsStaffCT()]
+
+    def get(self, request):
+        return Response([_serializar_foto(f, request) for f in FotoPodio.objects.all()])
+
+    def put(self, request):
+        categoria = str(request.data.get("categoria") or "").strip()
+        try:
+            posicao = int(request.data.get("posicao"))
+        except (TypeError, ValueError):
+            return Response({"detail": "Posição inválida."}, status=status.HTTP_400_BAD_REQUEST)
+        arquivo = request.FILES.get("foto")
+        if not categoria or posicao not in (1, 2, 3) or not arquivo:
+            return Response({"detail": "Categoria, posição (1-3) e foto são obrigatórios."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if arquivo.size > 10 * 1024 * 1024:
+            return Response({"detail": "Foto maior que 10 MB."}, status=status.HTTP_400_BAD_REQUEST)
+        foto, _ = FotoPodio.objects.update_or_create(
+            categoria=categoria, posicao=posicao,
+            defaults={"foto": arquivo, "atualizado_por": request.user},
+        )
+        return Response(_serializar_foto(foto, request))

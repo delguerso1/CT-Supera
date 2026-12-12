@@ -431,3 +431,58 @@
   opacity: 0.6;
   cursor: wait;
 }
+.torneios-hero__hall {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+.torneios-hall {
+  max-width: 1100px;
+  margin: 1.5rem auto 0;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dce7ec;
+  border-radius: 16px;
+}
+.torneios-hall h2 { margin: 0; }
+.torneios-hall__sub { color: #5b7180; margin: 0.25rem 0 1rem; }
+.torneios-hall__categoria h3 { margin: 1.25rem 0 0.6rem; }
+.torneios-hall__podio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+.torneios-hall__lugar { margin: 0; text-align: center; }
+.torneios-hall__lugar img,
+.torneios-hall__sem-foto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #eef4f7;
+}
+.torneios-hall__sem-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 800;
+  color: #9db6c2;
+}
+.torneios-hall__lugar.lugar-1 img,
+.torneios-hall__lugar.lugar-1 .torneios-hall__sem-foto {
+  outline: 3px solid #f2b705;
+}
+.torneios-hall__lugar figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.4rem;
+  font-size: 0.92rem;
+}
+.torneios-hall__enviar {
+  color: #1f6c86;
+  font-weight: 700;
+  cursor: pointer;
+}
