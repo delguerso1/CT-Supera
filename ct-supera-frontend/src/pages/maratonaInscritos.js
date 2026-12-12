@@ -329,7 +329,7 @@ export const INSCRITOS = {
     {
       "atletas": [
         "Izac",
-        "Rafael"
+        "João Pedro"
       ]
     },
     {
