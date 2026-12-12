@@ -113,9 +113,10 @@ function statsAjustadas(grupo, jogos, placares, categoria, tamanhoMinimo) {
       linha.pontos -= pontosPro;
       if (pontosPro > pontosContra) linha.vitorias -= 1;
     });
-  return [...ajustadas.values()].sort(
-    (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos
-  );
+  // Mantém a ordem real da classificação (todos os jogos): as stats
+  // ajustadas servem só para comparar entre grupos, sem trocar quem
+  // terminou em 1º/2º no grupo.
+  return tabela.map((linha) => ajustadas.get(linha.equipe));
 }
 
 function grupoCompleto(grupo, jogos, placares, categoria) {
