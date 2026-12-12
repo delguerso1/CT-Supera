@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
@@ -19,6 +19,27 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import './App.css';
 import './styles/responsive.css';
+
+
+function AnalyticsPageView() {
+  const location = useLocation();
+  const primeiraPagina = useRef(true);
+  useEffect(() => {
+    // A primeira página já é contada pelo gtag('config') do index.html.
+    if (primeiraPagina.current) {
+      primeiraPagina.current = false;
+      return;
+    }
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'page_view', {
+        page_path: location.pathname + location.search,
+        page_location: window.location.href,
+        page_title: document.title,
+      });
+    }
+  }, [location.pathname, location.search]);
+  return null;
+}
 
 function RedirectTurmasCentro() {
   const { centroId } = useParams();
@@ -94,6 +115,7 @@ function ProtectedRoute({ children, requiredType, allowContractAccess = false })
 function App() {
   return (
     <Router>
+      <AnalyticsPageView />
       <div className="App">
         <Navbar />
         <main className="main-content-offset">
