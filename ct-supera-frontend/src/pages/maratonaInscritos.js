@@ -1,117 +1,682 @@
-/** Equipes da 5ª Maratona Web Turbo, lidas de Maratona Web Turbo.xlsx. */
+/** Equipes da 5ª Maratona Web Turbo, sincronizadas com os grupos/confrontos dos PDFs oficiais. */
 export const INSCRITOS = {
-  'Misto Iniciante': [
-    { atletas: ['Pedro Santos', 'Vania Lucia'] },
-    { atletas: ['Maurício Cunha', 'Marcelly Cunha'], ct: 'CT Supera' },
-    { atletas: ['Felipe Ribeiro', 'Pamella Cordeiro'], ct: 'CT Supera' },
-    { atletas: ['Luísa Lima', 'Daniel Lima'], ct: 'CT Supera' },
-    { atletas: ['Deyvyd Cordeiro', 'Fabiana Oliveira'], ct: 'Cão Cansado' },
-    { atletas: ['Matheus Fonseca', 'Aisha de Souza'] },
-    { atletas: ['Henzo', 'Maria Luiza Rodrigues'], ct: 'CT Supera' },
-  ],
-  'Misto Intermediário': [
-    { atletas: ['Juliana Vieira', 'Carlos Aragão'], ct: 'CTJC' },
-    { atletas: ['Andrea Alcântara', 'Luiz Nogueira'], ct: 'CT Supera' },
-    { atletas: ['Duda Bianchini', 'Yuri Coutinho'], ct: 'CT Supera' },
-    { atletas: ['Ronnie de Andrade', 'Luciana Pinheiro'], ct: 'CT Supera' },
-    { atletas: ['Naiana Garrot', 'Caue Juliasse'], ct: 'CT Supera' },
-    { atletas: ['Camila Mourão', 'Wellington Massa'], ct: 'CT Supera' },
-    { atletas: ['Lucas Melo', 'Clara Dantas'] },
-    { atletas: ['Matheus Jesus', 'Barbara Jesus'], ct: 'Montanha Volei Team' },
-  ],
-  'Misto Sub-16': [
-    { atletas: ['Arthur Uzeda', 'Sophia de Mello'], ct: 'CT Supera' },
-    { atletas: ['Yasmin Tavares', 'Enzo do Carmo'], ct: 'CT Supera' },
-    { atletas: ['Lara Maria', 'Joao Vitor'], ct: 'CT Supera' },
-    { atletas: ['Pedro Henrique Alves', 'Ester da Costa'], ct: 'CT Supera' },
-    { atletas: ['Nicolly da Rocha', 'Rafael dos Santos'], ct: 'CT Barra Nova' },
-  ],
-  'Master 80+ Feminino': [
-    { atletas: ['Telma Ribeiro', 'Joana Martins'], ct: 'CT Supera' },
-    { atletas: ['Arari Santos', 'Vânia Campos'] },
-    { atletas: ['Ana Claudia Matta', 'Priscila Lessa'] },
-  ],
-  'Feminino Iniciante': [
-    { atletas: ['Camila Mourão', 'Viviane Romero'], ct: 'CT Supera' },
-    { atletas: ['Giullia Pimentel', 'Ana Márcia'], ct: 'Manas da Areia' },
-    { atletas: ['Dominique de Oliveira', 'Raphaela Ramos'], ct: 'Manas da Areia' },
-    { atletas: ['Wanessa Ferraz', 'Maria Paula'], ct: 'Manas da Areia' },
-    { atletas: ['Malu Moratelli', 'Duda Moutinho'], ct: 'CT Supera' },
-    { atletas: ['Renata Aparecida', 'Isadora Araujo'] },
-    { atletas: ['Andrea Alcântara', 'Marcelle Mendonça'], ct: 'CT Supera' },
-  ],
-  'Feminino Intermediário': [
-    { atletas: ['Luciana Pinheiro', 'Clara Cunha'] },
-    { atletas: ['Pamela Cordeiro', 'Camilla Duarte'], ct: 'CT Supera' },
-    { atletas: ['Beatriz Barcelos', 'Vânia Lúcia'] },
-    { atletas: ['Duda Biachine', 'Ana Biatriz'], ct: 'CT Supera' },
-    { atletas: ['Bruna Azevedo', 'Laidyanne Rodrigues (Laidy)'], ct: 'V4' },
-    { atletas: ['Ariane Demétrio', 'Cristiane Forte'], ct: 'Bárbaras' },
-  ],
-  'Iniciante Masculino': [
-    { atletas: ['Everton Costa', 'Jhonatan Canetadas'], ct: 'CT Supera' },
-    { atletas: ['Renan Figueredo', 'Antony Rodrigo'] },
-    { atletas: ['Luiz Felipe Teixeira', 'Alan Vargas'], ct: 'CT Supera' },
-    { atletas: ['Miguel Ribeiro', 'Matheus Clayton'] },
-    { atletas: ['Deyvyd Cordeiro', 'Chrisóstomo Costa'], ct: 'Cão Cansado · Fênix' },
-    { atletas: ['Luiz Guilherme', 'Elvis Fernandes'] },
-    { atletas: ['Miguel Menezes', 'Rafael dos Santos'], ct: 'CT Barra Nova' },
-  ],
-  'Master 80+ Masculino': [
-    { atletas: ['Maurício Costa', 'Rafael Barbosa'] },
-  ],
-  'Pró Masculino': [
-    { atletas: ['Gabriel Dourado', 'Igor Kuo'], ct: 'Sel' },
-    { atletas: ['Felipe Ferreira', 'Jean Gregoire'] },
-    { atletas: ['Arthur Apicelo', 'Júlio César'] },
-    { atletas: ['Ronnie', 'Cleverson'], ct: 'CT Supera' },
-    { atletas: ['Lenon', 'Andrey'], ct: 'CT Barra Nova' },
-    { atletas: ['Dominique Silva', 'Deverson Machada'], ct: 'CT Candango' },
-    { atletas: ['Caio Anderson', 'Kayck Andrade'], ct: 'Evokar' },
-    { atletas: ['Brayan dos Santos', 'Danillo Braga'], ct: 'Evokar' },
-  ],
-  'Sub-18 Masculino': [
-    { atletas: ['Matheus Amaral', 'Leonardo Teixeira'] },
-    { atletas: ['Raphael Santos', 'Gustavo Cesár'], ct: 'CT Fred de Souza' },
-  ],
-  'Sub-16 Feminino': [
-    { atletas: ['Julia Mendonça', 'Maria Eduarda Albuquerque'], ct: 'CT Supera' },
-    { atletas: ['Isabella Tavares', 'Sofia Pessanha'], ct: 'CT Supera' },
-    { atletas: ['Lara Maria', 'Manuela Uzai'], ct: 'CT Supera' },
-    { atletas: ['Luiza Reishoffer', 'Debora Amaral'], ct: 'CT Supera' },
-    { atletas: ['Luísa Lima', 'Camily Otani'], ct: 'CT Supera' },
-    { atletas: ['Ana Clara Apulchro', 'Pietra'], ct: 'CT Supera' },
-    { atletas: ['Ester da Costa', 'Esther Serra'] },
-  ],
-  'Sub-18 Feminino': [],
-  'Sub-16 Masculino': [
-    { atletas: ['Sérgio Ribeiro', 'Murillo'], ct: 'CT Supera' },
-  ],
-  'Intermediário Masculino': [
-    { atletas: ['Lucas Oliveira', 'Davi Leal'], ct: 'CT Supera' },
+  "Misto Iniciante": [
     {
-      atletas: ['Alan Carrilho', 'Anderson da Cruz'],
-      ct: 'Pessasstur · Apaixonados por 4 patas muzema',
-    },
-    { atletas: ['Arthur Silva', 'Japa'], ct: 'CT Supera' },
-    { atletas: ['Gabriel Campos', 'Lucas Mello'] },
-    { atletas: ['Caue Juliasse', 'Bryan Justiniano'], ct: 'CT Supera' },
-    { atletas: ['Calebe Schuenker', 'Leonam Alves'], ct: 'CT Supera' },
-  ],
-  'Quarteto Misto': [
-    {
-      atletas: [
-        'Luiz Felipe Teixeira',
-        'Alan Vargas',
-        'Anderson Vargas',
-        'Daniely Bolorini',
-        'Audileu Bolorini',
-        'Rangel Limeira',
+      "atletas": [
+        "Maurício Cunha",
+        "Marcelly Cunha"
       ],
+      "ct": "CT Supera"
     },
     {
-      atletas: ['Igor Krapp', 'Lucas Noblat', 'Yan Alves', 'Malu Moratelli', 'Patrick Franco'],
-      ct: 'CT Supera',
+      "atletas": [
+        "Pedro Santos",
+        "Vania Lucia"
+      ]
     },
+    {
+      "atletas": [
+        "Kaylanne",
+        "Miguel"
+      ]
+    },
+    {
+      "atletas": [
+        "Felipe Ribeiro",
+        "Pamella Cordeiro"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Andrea",
+        "Luiz"
+      ]
+    },
+    {
+      "atletas": [
+        "Luísa Lima",
+        "Daniel Lima"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Deyvyd Cordeiro",
+        "Fabiana Oliveira"
+      ],
+      "ct": "Cão Cansado"
+    }
   ],
+  "Misto Intermediário": [
+    {
+      "atletas": [
+        "Duda Bianchini",
+        "Yuri Coutinho"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Wellington",
+        "Camila"
+      ]
+    },
+    {
+      "atletas": [
+        "José Gabriel",
+        "Kamylla"
+      ]
+    },
+    {
+      "atletas": [
+        "Ronnie de Andrade",
+        "Luciana Pinheiro"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Juliana Vieira",
+        "Carlos Aragão"
+      ],
+      "ct": "CTJC"
+    },
+    {
+      "atletas": [
+        "Lucas Melo",
+        "Clara Dantas"
+      ]
+    }
+  ],
+  "Misto Sub-16": [
+    {
+      "atletas": [
+        "Arthur Uzeda",
+        "Sophia de Mello"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Yasmin Tavares",
+        "Enzo do Carmo"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Nicolly da Rocha",
+        "Rafael dos Santos"
+      ],
+      "ct": "CT Barra Nova"
+    },
+    {
+      "atletas": [
+        "Lara Maria",
+        "Joao Vitor"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Pedro Henrique Alves",
+        "Ester da Costa"
+      ],
+      "ct": "CT Supera"
+    }
+  ],
+  "Master 80+ Feminino": [
+    {
+      "atletas": [
+        "Telma",
+        "Isabela"
+      ]
+    },
+    {
+      "atletas": [
+        "Arari Santos",
+        "Vânia Campos"
+      ]
+    },
+    {
+      "atletas": [
+        "Ana Claudia Matta",
+        "Priscila Lessa"
+      ]
+    }
+  ],
+  "Feminino Iniciante": [
+    {
+      "atletas": [
+        "Camila Mourão",
+        "Viviane Romero"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Giullia Pimentel",
+        "Ana Márcia"
+      ],
+      "ct": "Manas da Areia"
+    },
+    {
+      "atletas": [
+        "Ariane",
+        "Cristiane"
+      ]
+    },
+    {
+      "atletas": [
+        "Malu Moratelli",
+        "Duda Moutinho"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Dominique de Oliveira",
+        "Raphaela Ramos"
+      ],
+      "ct": "Manas da Areia"
+    },
+    {
+      "atletas": [
+        "Renata Aparecida",
+        "Isadora Araujo"
+      ]
+    },
+    {
+      "atletas": [
+        "Sandra",
+        "Milena"
+      ]
+    },
+    {
+      "atletas": [
+        "Wanessa Ferraz",
+        "Maria Paula"
+      ],
+      "ct": "Manas da Areia"
+    },
+    {
+      "atletas": [
+        "Duda",
+        "Ana Biatriz"
+      ]
+    },
+    {
+      "atletas": [
+        "Andrea Alcântara",
+        "Marcelle Mendonça"
+      ],
+      "ct": "CT Supera"
+    }
+  ],
+  "Feminino Intermediário": [
+    {
+      "atletas": [
+        "Luciana Pinheiro",
+        "Clara Cunha"
+      ]
+    },
+    {
+      "atletas": [
+        "Vânia Campos",
+        "Clara"
+      ]
+    },
+    {
+      "atletas": [
+        "Bruna Azevedo",
+        "Laidyanne Rodrigues (Laidy)"
+      ],
+      "ct": "V4"
+    },
+    {
+      "atletas": [
+        "Pamella",
+        "Camilla"
+      ]
+    },
+    {
+      "atletas": [
+        "Ana Clara",
+        "Lunna"
+      ]
+    },
+    {
+      "atletas": [
+        "Taiwo",
+        "Tatiana"
+      ]
+    },
+    {
+      "atletas": [
+        "Telma",
+        "Arari"
+      ]
+    },
+    {
+      "atletas": [
+        "Beatriz Barcelos",
+        "Vânia Lúcia"
+      ]
+    },
+    {
+      "atletas": [
+        "Kaylanne",
+        "Ana Luiza"
+      ]
+    }
+  ],
+  "Iniciante Masculino": [
+    {
+      "atletas": [
+        "Luiz Felipe Teixeira",
+        "Alan Vargas"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "João",
+        "Matheus Gabriel"
+      ]
+    },
+    {
+      "atletas": [
+        "Marcos",
+        "Lucas"
+      ]
+    },
+    {
+      "atletas": [
+        "Pedro",
+        "Pedro"
+      ]
+    },
+    {
+      "atletas": [
+        "Luiz Guilherme",
+        "Elvis Fernandes"
+      ]
+    },
+    {
+      "atletas": [
+        "Everton Costa",
+        "Jhonatan Canetadas"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Miguel Ribeiro",
+        "Matheus Clayton"
+      ]
+    },
+    {
+      "atletas": [
+        "Renan Figueredo",
+        "Antony Rodrigo"
+      ]
+    },
+    {
+      "atletas": [
+        "Izac",
+        "Rafael"
+      ]
+    },
+    {
+      "atletas": [
+        "Deyvyd Cordeiro",
+        "Chrisóstomo Costa"
+      ],
+      "ct": "Cão Cansado · Fênix"
+    },
+    {
+      "atletas": [
+        "Matheus",
+        "Felipe"
+      ]
+    },
+    {
+      "atletas": [
+        "Alan",
+        "Davi"
+      ]
+    }
+  ],
+  "Pró Masculino": [
+    {
+      "atletas": [
+        "Ronnie",
+        "Cleverson"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Arthur Apicelo",
+        "Júlio César"
+      ]
+    },
+    {
+      "atletas": [
+        "Fred",
+        "Cauã"
+      ]
+    },
+    {
+      "atletas": [
+        "Anderson",
+        "Leão"
+      ]
+    },
+    {
+      "atletas": [
+        "Caio Anderson",
+        "Kayck Andrade"
+      ],
+      "ct": "Evokar"
+    },
+    {
+      "atletas": [
+        "Lenon",
+        "Andrey"
+      ],
+      "ct": "CT Barra Nova"
+    },
+    {
+      "atletas": [
+        "Wellington",
+        "Victhor"
+      ]
+    },
+    {
+      "atletas": [
+        "Brenno",
+        "Daniel"
+      ]
+    },
+    {
+      "atletas": [
+        "Izac",
+        "Rafael"
+      ]
+    },
+    {
+      "atletas": [
+        "Gabriel Dourado",
+        "Igor Kuo"
+      ],
+      "ct": "Sel"
+    },
+    {
+      "atletas": [
+        "Brayan dos Santos",
+        "Danillo Braga"
+      ],
+      "ct": "Evokar"
+    },
+    {
+      "atletas": [
+        "Felipe Ferreira",
+        "Jean Gregoire"
+      ]
+    }
+  ],
+  "Sub-18 Masculino": [
+    {
+      "atletas": [
+        "Luis",
+        "Brayan"
+      ]
+    },
+    {
+      "atletas": [
+        "Matheus Amaral",
+        "Leonardo Teixeira"
+      ]
+    },
+    {
+      "atletas": [
+        "Raphael Santos",
+        "Gustavo Cesár"
+      ],
+      "ct": "CT Fred de Souza"
+    },
+    {
+      "atletas": [
+        "Matheuss",
+        "Henzo"
+      ]
+    },
+    {
+      "atletas": [
+        "Gabriel",
+        "Gabriel"
+      ]
+    },
+    {
+      "atletas": [
+        "Miguel",
+        "Rafael"
+      ]
+    }
+  ],
+  "Sub-16 Feminino": [
+    {
+      "atletas": [
+        "Julia Mendonça",
+        "Maria Eduarda Albuquerque"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Luiza Reishoffer",
+        "Debora Amaral"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Julia",
+        "Milena"
+      ]
+    },
+    {
+      "atletas": [
+        "Isabella Tavares",
+        "Sofia Pessanha"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Luísa Lima",
+        "Camily Otani"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Nicolly",
+        "Isabella"
+      ]
+    },
+    {
+      "atletas": [
+        "Lara Maria",
+        "Manuela Uzai"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Ana Clara",
+        "Sophia"
+      ]
+    },
+    {
+      "atletas": [
+        "Dayanne",
+        "Aicila"
+      ]
+    },
+    {
+      "atletas": [
+        "Ana Laura",
+        "Carol"
+      ]
+    }
+  ],
+  "Sub-16 Masculino": [
+    {
+      "atletas": [
+        "Sergio",
+        "Murilo"
+      ]
+    },
+    {
+      "atletas": [
+        "Pietro",
+        "Paulo"
+      ]
+    },
+    {
+      "atletas": [
+        "Pedro",
+        "Leonardo"
+      ]
+    },
+    {
+      "atletas": [
+        "Miguel",
+        "Rhuan"
+      ]
+    },
+    {
+      "atletas": [
+        "João Vitor",
+        "Marcos Paulo"
+      ]
+    },
+    {
+      "atletas": [
+        "Rafael",
+        "Jorge"
+      ]
+    }
+  ],
+  "Intermediário Masculino": [
+    {
+      "atletas": [
+        "Lucas Oliveira",
+        "Davi Leal"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Arthur Silva",
+        "Japa"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Izac",
+        "João Paulo"
+      ]
+    },
+    {
+      "atletas": [
+        "Caue Juliasse",
+        "Bryan Justiniano"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Breno",
+        "Cleverson"
+      ]
+    },
+    {
+      "atletas": [
+        "Alan Carrilho",
+        "Anderson da Cruz"
+      ],
+      "ct": "Pessasstur · Apaixonados por 4 patas muzema"
+    },
+    {
+      "atletas": [
+        "Eduardo",
+        "Leandro"
+      ]
+    },
+    {
+      "atletas": [
+        "Calebe Schuenker",
+        "Leonam Alves"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Gabriel Campos",
+        "Lucas Mello"
+      ]
+    }
+  ],
+  "Quarteto Misto": [
+    {
+      "atletas": [
+        "Luiz",
+        "Alan",
+        "Anderson",
+        "Daniely",
+        "Audiley",
+        "Rangel"
+      ]
+    },
+    {
+      "atletas": [
+        "Igor Krapp",
+        "Lucas Noblat",
+        "Yan Alves",
+        "Malu Moratelli",
+        "Patrick Franco"
+      ],
+      "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Alexandre",
+        "Arthur",
+        "Leonan",
+        "Calebe",
+        "Claudia"
+      ]
+    },
+    {
+      "atletas": [
+        "Camila",
+        "Caroline",
+        "Kauan",
+        "Max"
+      ]
+    },
+    {
+      "atletas": [
+        "Kaylanne",
+        "Miguel",
+        "Julio",
+        "Ronaldo"
+      ]
+    }
+  ]
 };
