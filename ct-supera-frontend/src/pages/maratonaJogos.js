@@ -334,7 +334,7 @@ export const ORGANIZACAO = {
           "Sandra e Milena",
           "Wanessa e Maria Paula",
           "Duda e Ana Biatriz",
-          "Andrea e Marcelle"
+          "Marcelle e Thalita"
         ]
       }
     ],
@@ -355,7 +355,7 @@ export const ORGANIZACAO = {
         "n": 3,
         "fase": "Fase de grupos",
         "a": "Duda e Ana Biatriz",
-        "b": "Andrea e Marcelle"
+        "b": "Marcelle e Thalita"
       },
       {
         "n": 4,
@@ -379,7 +379,7 @@ export const ORGANIZACAO = {
         "n": 7,
         "fase": "Fase de grupos",
         "a": "Wanessa e Maria Paula",
-        "b": "Andrea e Marcelle"
+        "b": "Marcelle e Thalita"
       },
       {
         "n": 8,
@@ -397,7 +397,7 @@ export const ORGANIZACAO = {
         "n": 10,
         "fase": "Fase de grupos",
         "a": "Sandra e Milena",
-        "b": "Andrea e Marcelle"
+        "b": "Marcelle e Thalita"
       },
       {
         "n": 11,
