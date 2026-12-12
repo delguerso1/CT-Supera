@@ -154,7 +154,7 @@ function TorneiosPage() {
 
   useEffect(() => {
     api
-      .get('torneios/placares/')
+      .get('torneios/placares/', { params: { t: Date.now() } })
       .then(({ data }) => {
         const mapa = {};
         data.forEach((p) => {
@@ -203,7 +203,7 @@ function TorneiosPage() {
               <h1>5ª Maratona</h1>
               <p className="torneios-hero__local">12 e 13 de dezembro · Praia de Itaipuaçu</p>
             </div>
-            <span className="torneios-hero__status">Em planejamento</span>
+            <span className="torneios-hero__status">Ao vivo</span>
           </div>
         </div>
       </header>
