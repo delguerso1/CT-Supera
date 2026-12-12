@@ -568,7 +568,7 @@ export const ORGANIZACAO = {
         "equipes": [
           "Miguel e Matheus Moreira",
           "Renan e Antony",
-          "Izac e Rafael"
+          "Izac e João Pedro"
         ]
       },
       {
@@ -621,7 +621,7 @@ export const ORGANIZACAO = {
         "n": 7,
         "fase": "Fase de grupos",
         "a": "Miguel e Matheus Moreira",
-        "b": "Izac e Rafael"
+        "b": "Izac e João Pedro"
       },
       {
         "n": 8,
@@ -645,7 +645,7 @@ export const ORGANIZACAO = {
         "n": 11,
         "fase": "Fase de grupos",
         "a": "Renan e Antony",
-        "b": "Izac e Rafael"
+        "b": "Izac e João Pedro"
       },
       {
         "n": 12,
