@@ -170,6 +170,45 @@ function podioDaCategoria(nome, organizacao, placares) {
   return [tabela[0]?.equipe || null, tabela[1]?.equipe || null, tabela[2]?.equipe || null];
 }
 
+function soltarConfetes() {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const cores = ['#f2b705', '#1f6c86', '#2dd4bf', '#2563eb', '#ff6b9d', '#ffffff'];
+  const pecas = Array.from({ length: 180 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * canvas.height * 0.4,
+    w: 6 + Math.random() * 7,
+    h: 8 + Math.random() * 8,
+    vy: 2.2 + Math.random() * 3.2,
+    vx: -1.6 + Math.random() * 3.2,
+    giro: Math.random() * Math.PI,
+    vGiro: -0.12 + Math.random() * 0.24,
+    cor: cores[Math.floor(Math.random() * cores.length)],
+  }));
+  const inicio = performance.now();
+  const animar = (agora) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pecas.forEach((p) => {
+      p.x += p.vx + Math.sin((agora / 280) + p.giro) * 0.9;
+      p.y += p.vy;
+      p.giro += p.vGiro;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.giro);
+      ctx.fillStyle = p.cor;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (agora - inicio < 3200) requestAnimationFrame(animar);
+    else canvas.remove();
+  };
+  requestAnimationFrame(animar);
+}
+
 function TorneiosPage() {
   const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
   const [aba, setAba] = useState('duplas');
@@ -268,7 +307,10 @@ function TorneiosPage() {
             <button
               type="button"
               className="torneios-hero__status torneios-hero__hall"
-              onClick={() => setHallAberto((v) => !v)}
+              onClick={() => {
+                if (!hallAberto) soltarConfetes();
+                setHallAberto((v) => !v);
+              }}
             >
               🏆 Hall da Fama
             </button>
