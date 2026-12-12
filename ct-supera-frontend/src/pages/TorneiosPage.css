@@ -457,8 +457,9 @@
 .torneios-hall__lugar img,
 .torneios-hall__sem-foto {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
+  object-position: top;
   border-radius: 12px;
   background: #eef4f7;
 }
