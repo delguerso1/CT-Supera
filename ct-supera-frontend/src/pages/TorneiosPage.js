@@ -90,6 +90,33 @@ function classificar(grupo, jogos, placares, categoria) {
   );
 }
 
+function statsAjustadas(grupo, jogos, placares, categoria, tamanhoMinimo) {
+  const tabela = classificar(grupo, jogos, placares, categoria);
+  if (grupo.equipes.length <= tamanhoMinimo) return tabela;
+  const pior = tabela[tabela.length - 1]?.equipe;
+  const ajustadas = new Map(
+    tabela.map((linha) => [linha.equipe, { ...linha }])
+  );
+  jogos
+    .filter((jogo) => jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos')
+    .forEach((jogo) => {
+      if (jogo.a !== pior && jogo.b !== pior) return;
+      const placar = placares[`${categoria}|${jogo.n}`];
+      if (!placar) return;
+      const outro = jogo.a === pior ? jogo.b : jogo.a;
+      const linha = ajustadas.get(outro);
+      if (!linha) return;
+      const pontosPro = jogo.a === pior ? placar.pontos_b : placar.pontos_a;
+      const pontosContra = jogo.a === pior ? placar.pontos_a : placar.pontos_b;
+      linha.saldo -= pontosPro - pontosContra;
+      linha.pontos -= pontosPro;
+      if (pontosPro > pontosContra) linha.vitorias -= 1;
+    });
+  return [...ajustadas.values()].sort(
+    (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos
+  );
+}
+
 function grupoCompleto(grupo, jogos, placares, categoria) {
   const doGrupo = jogos.filter(
     (jogo) =>
@@ -115,7 +142,8 @@ function resolverNome(nome, organizacao, placares, categoria, profundidade = 0) 
   m = nome.match(/^(\d+)º geral$/);
   if (m || nome === '2º melhor geral') {
     if (!grupos.every((g) => grupoCompleto(g, jogos, placares, categoria))) return nome;
-    const tabelas = grupos.map((g) => classificar(g, jogos, placares, categoria));
+    const tamanhoMinimo = Math.min(...grupos.map((g) => g.equipes.length));
+    const tabelas = grupos.map((g) => statsAjustadas(g, jogos, placares, categoria, tamanhoMinimo));
     const ordenar = (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos;
     if (nome === '2º melhor geral') {
       const segundos = tabelas.map((t) => t[1]).filter(Boolean).sort(ordenar);
