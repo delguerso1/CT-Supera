@@ -212,10 +212,9 @@ export const INSCRITOS = {
     },
     {
       "atletas": [
-        "Andrea Alcântara",
-        "Marcelle Mendonça"
-      ],
-      "ct": "CT Supera"
+        "Marcelle",
+        "Thalita"
+      ]
     }
   ],
   "Feminino Intermediário": [
