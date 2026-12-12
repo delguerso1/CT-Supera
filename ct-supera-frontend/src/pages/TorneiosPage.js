@@ -146,7 +146,14 @@ function resolverNome(nome, organizacao, placares, categoria, profundidade = 0) 
     const tabelas = grupos.map((g) => statsAjustadas(g, jogos, placares, categoria, tamanhoMinimo));
     const ordenar = (x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos;
     if (nome === '2º melhor geral') {
-      const segundos = tabelas.map((t) => t[1]).filter(Boolean).sort(ordenar);
+      const average = (linha) => {
+        const sofridos = linha.pontos - linha.saldo;
+        return sofridos > 0 ? linha.pontos / sofridos : linha.pontos;
+      };
+      const segundos = tabelas
+        .map((t) => t[1])
+        .filter(Boolean)
+        .sort((x, y) => y.vitorias - x.vitorias || average(y) - average(x));
       return segundos[0]?.equipe || nome;
     }
     const vencedores = tabelas.map((t) => t[0]).filter(Boolean).sort(ordenar);
