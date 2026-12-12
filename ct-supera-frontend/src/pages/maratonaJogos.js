@@ -205,16 +205,10 @@ export const ORGANIZACAO = {
   "Misto Sub-16": {
     "grupos": [
       {
-        "nome": "Grupo A",
+        "nome": "Grupo único",
         "equipes": [
           "Arthur e Sophia",
           "Yasmin e Enzo",
-          "Nicolly e Rafael"
-        ]
-      },
-      {
-        "nome": "Grupo B",
-        "equipes": [
           "Lara e João",
           "Pedro e Ester",
           "Luiz e Ana"
@@ -224,63 +218,63 @@ export const ORGANIZACAO = {
     "jogos": [
       {
         "n": 1,
-        "fase": "Fase de grupos",
+        "fase": "Jogos",
         "a": "Arthur e Sophia",
         "b": "Yasmin e Enzo"
       },
       {
         "n": 2,
-        "fase": "Fase de grupos",
+        "fase": "Jogos",
         "a": "Lara e João",
         "b": "Pedro e Ester"
       },
       {
         "n": 3,
-        "fase": "Fase de grupos",
+        "fase": "Jogos",
         "a": "Arthur e Sophia",
-        "b": "Nicolly e Rafael"
+        "b": "Luiz e Ana"
       },
       {
         "n": 4,
-        "fase": "Fase de grupos",
+        "fase": "Jogos",
+        "a": "Yasmin e Enzo",
+        "b": "Lara e João"
+      },
+      {
+        "n": 5,
+        "fase": "Jogos",
+        "a": "Yasmin e Enzo",
+        "b": "Luiz e Ana"
+      },
+      {
+        "n": 6,
+        "fase": "Jogos",
+        "a": "Arthur e Sophia",
+        "b": "Pedro e Ester"
+      },
+      {
+        "n": 7,
+        "fase": "Jogos",
+        "a": "Arthur e Sophia",
+        "b": "Lara e João"
+      },
+      {
+        "n": 8,
+        "fase": "Jogos",
         "a": "Lara e João",
         "b": "Luiz e Ana"
       },
       {
-        "n": 5,
-        "fase": "Fase de grupos",
-        "a": "Yasmin e Enzo",
-        "b": "Nicolly e Rafael"
-      },
-      {
-        "n": 6,
-        "fase": "Fase de grupos",
+        "n": 9,
+        "fase": "Jogos",
         "a": "Pedro e Ester",
         "b": "Luiz e Ana"
       },
       {
-        "n": 7,
-        "fase": "Semifinais",
-        "a": "1º do Grupo A",
-        "b": "2º do Grupo B"
-      },
-      {
-        "n": 8,
-        "fase": "Semifinais",
-        "a": "1º do Grupo B",
-        "b": "2º do Grupo A"
-      },
-      {
-        "n": 9,
-        "fase": "Disputa de terceiro",
-        "a": "Perdedor do jogo 7",
-        "b": "Perdedor do jogo 8"
-      },
-      {
         "n": 10,
-        "fase": "Final",
-        "a": "Vencedor do jogo 7",
-        "b": "Vencedor do jogo 8"
+        "fase": "Jogos",
+        "a": "Pedro e Ester",
+        "b": "Yasmin e Enzo"
       }
     ]
   },

@@ -111,13 +111,6 @@ export const INSCRITOS = {
     },
     {
       "atletas": [
-        "Nicolly da Rocha",
-        "Rafael dos Santos"
-      ],
-      "ct": "CT Barra Nova"
-    },
-    {
-      "atletas": [
         "Lara Maria",
         "Joao Vitor"
       ],
