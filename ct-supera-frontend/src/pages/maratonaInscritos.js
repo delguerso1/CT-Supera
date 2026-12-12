@@ -22,10 +22,15 @@ export const INSCRITOS = {
     },
     {
       "atletas": [
+        "Luiz",
+        "Ana"
+      ]
+    },
+    {
+      "atletas": [
         "Felipe Ribeiro",
-        "Pamella Cordeiro"
-      ],
-      "ct": "CT Supera"
+        "Pamela Cordeiro"
+      ]
     },
     {
       "atletas": [
@@ -124,6 +129,12 @@ export const INSCRITOS = {
         "Ester da Costa"
       ],
       "ct": "CT Supera"
+    },
+    {
+      "atletas": [
+        "Luiz",
+        "Ana"
+      ]
     }
   ],
   "Master 80+ Feminino": [

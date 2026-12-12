@@ -1,5 +1,4 @@
-/** Organização da 5ª Maratona Web Turbo: grupos e confrontos por categoria (PDFs da organização).
- *  Classificação: 1) maior número de vitórias, 2) maior saldo, 3) confronto direto. */
+/** Grupos e confrontos da 5ª Maratona Web Turbo, a partir dos PDFs oficiais de cada categoria. */
 export const ORGANIZACAO = {
   "Misto Iniciante": {
     "grupos": [
@@ -7,14 +6,15 @@ export const ORGANIZACAO = {
         "nome": "Grupo A",
         "equipes": [
           "Maurício e Marcelly",
-          "Pedro e Vania",
-          "Kaylanne e Miguel"
+          "Pedro e Vânia",
+          "Kaylanne e Miguel",
+          "Luiz e Ana"
         ]
       },
       {
         "nome": "Grupo B",
         "equipes": [
-          "Felipe e Pamella",
+          "Felipe e Pamela",
           "Andrea e Luiz",
           "Luisa e Daniel",
           "Deyvyd e Fabiana"
@@ -26,79 +26,97 @@ export const ORGANIZACAO = {
         "n": 1,
         "fase": "Fase de grupos",
         "a": "Maurício e Marcelly",
-        "b": "Pedro e Vania"
+        "b": "Pedro e Vânia"
       },
       {
         "n": 2,
         "fase": "Fase de grupos",
-        "a": "Felipe e Pamella",
+        "a": "Felipe e Pamela",
         "b": "Andrea e Luiz"
       },
       {
         "n": 3,
         "fase": "Fase de grupos",
+        "a": "Kaylanne e Miguel",
+        "b": "Luiz e Ana"
+      },
+      {
+        "n": 4,
+        "fase": "Fase de grupos",
         "a": "Luisa e Daniel",
         "b": "Deyvyd e Fabiana"
       },
       {
-        "n": 4,
+        "n": 5,
         "fase": "Fase de grupos",
         "a": "Maurício e Marcelly",
         "b": "Kaylanne e Miguel"
       },
       {
-        "n": 5,
-        "fase": "Fase de grupos",
-        "a": "Felipe e Pamella",
-        "b": "Luisa e Daniel"
-      },
-      {
         "n": 6,
         "fase": "Fase de grupos",
-        "a": "Andrea e Luiz",
-        "b": "Deyvyd e Fabiana"
+        "a": "Felipe e Pamela",
+        "b": "Luisa e Daniel"
       },
       {
         "n": 7,
         "fase": "Fase de grupos",
-        "a": "Pedro e Vania",
-        "b": "Kaylanne e Miguel"
+        "a": "Pedro e Vânia",
+        "b": "Luiz e Ana"
       },
       {
         "n": 8,
         "fase": "Fase de grupos",
-        "a": "Felipe e Pamella",
+        "a": "Andrea e Luiz",
         "b": "Deyvyd e Fabiana"
       },
       {
         "n": 9,
         "fase": "Fase de grupos",
+        "a": "Maurício e Marcelly",
+        "b": "Luiz e Ana"
+      },
+      {
+        "n": 10,
+        "fase": "Fase de grupos",
+        "a": "Felipe e Pamela",
+        "b": "Deyvyd e Fabiana"
+      },
+      {
+        "n": 11,
+        "fase": "Fase de grupos",
+        "a": "Pedro e Vânia",
+        "b": "Kaylanne e Miguel"
+      },
+      {
+        "n": 12,
+        "fase": "Fase de grupos",
         "a": "Andrea e Luiz",
         "b": "Luisa e Daniel"
       },
       {
-        "n": 10,
+        "n": 13,
         "fase": "Semifinais",
         "a": "1º do Grupo A",
         "b": "2º do Grupo B"
       },
       {
-        "n": 11,
+        "n": 14,
         "fase": "Semifinais",
-        "a": "2º do Grupo A",
-        "b": "1º do Grupo B"
+        "a": "1º do Grupo B",
+        "b": "2º do Grupo A"
       },
       {
-        "n": 12,
+        "n": 15,
         "fase": "Disputa de terceiro",
-        "a": "Perdedor do jogo 10",
-        "b": "Perdedor do jogo 11"
+        "a": "Perdedor do jogo 13",
+        "b": "Perdedor do jogo 14"
       },
       {
-        "n": 13,
+        "n": 16,
         "fase": "Final",
-        "a": "Vencedor do jogo 10",
-        "b": "Vencedor do jogo 11"
+        "a": "Vencedor do jogo 13",
+        "b": "Vencedor do jogo 14"
       }
     ]
   },
@@ -187,76 +205,82 @@ export const ORGANIZACAO = {
   "Misto Sub-16": {
     "grupos": [
       {
-        "nome": "Grupo único",
+        "nome": "Grupo A",
         "equipes": [
           "Arthur e Sophia",
           "Yasmin e Enzo",
-          "Nicolly e Rafael",
+          "Nicolly e Rafael"
+        ]
+      },
+      {
+        "nome": "Grupo B",
+        "equipes": [
           "Lara e João",
-          "Pedro e Ester"
+          "Pedro e Ester",
+          "Luiz e Ana"
         ]
       }
     ],
     "jogos": [
       {
         "n": 1,
-        "fase": "Jogos",
+        "fase": "Fase de grupos",
         "a": "Arthur e Sophia",
         "b": "Yasmin e Enzo"
       },
       {
         "n": 2,
-        "fase": "Jogos",
-        "a": "Nicolly e Rafael",
-        "b": "Lara e João"
+        "fase": "Fase de grupos",
+        "a": "Lara e João",
+        "b": "Pedro e Ester"
       },
       {
         "n": 3,
-        "fase": "Jogos",
+        "fase": "Fase de grupos",
         "a": "Arthur e Sophia",
-        "b": "Pedro e Ester"
+        "b": "Nicolly e Rafael"
       },
       {
         "n": 4,
-        "fase": "Jogos",
-        "a": "Yasmin e Enzo",
-        "b": "Nicolly e Rafael"
+        "fase": "Fase de grupos",
+        "a": "Lara e João",
+        "b": "Luiz e Ana"
       },
       {
         "n": 5,
-        "fase": "Jogos",
+        "fase": "Fase de grupos",
         "a": "Yasmin e Enzo",
-        "b": "Pedro e Ester"
-      },
-      {
-        "n": 6,
-        "fase": "Jogos",
-        "a": "Arthur e Sophia",
-        "b": "Lara e João"
-      },
-      {
-        "n": 7,
-        "fase": "Jogos",
-        "a": "Arthur e Sophia",
         "b": "Nicolly e Rafael"
       },
       {
+        "n": 6,
+        "fase": "Fase de grupos",
+        "a": "Pedro e Ester",
+        "b": "Luiz e Ana"
+      },
+      {
+        "n": 7,
+        "fase": "Semifinais",
+        "a": "1º do Grupo A",
+        "b": "2º do Grupo B"
+      },
+      {
         "n": 8,
-        "fase": "Jogos",
-        "a": "Nicolly e Rafael",
-        "b": "Pedro e Ester"
+        "fase": "Semifinais",
+        "a": "1º do Grupo B",
+        "b": "2º do Grupo A"
       },
       {
         "n": 9,
-        "fase": "Jogos",
-        "a": "Lara e João",
-        "b": "Pedro e Ester"
+        "fase": "Disputa de terceiro",
+        "a": "Perdedor do jogo 7",
+        "b": "Perdedor do jogo 8"
       },
       {
         "n": 10,
-        "fase": "Jogos",
-        "a": "Lara e João",
-        "b": "Yasmin e Enzo"
+        "fase": "Final",
+        "a": "Vencedor do jogo 7",
+        "b": "Vencedor do jogo 8"
       }
     ]
   },
