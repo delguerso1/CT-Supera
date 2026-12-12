@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BANNER_DEVRA_DESKTOP, BANNER_DEVRA_MOBILE } from './bannerDevra';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
@@ -259,6 +259,25 @@ function TorneiosPage() {
   const [fotos, setFotos] = useState({});
   const [enviandoFoto, setEnviandoFoto] = useState(null);
   const podeRegistrar = usuarioPodeRegistrar();
+  const bannerRef = useRef(null);
+
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'banner_devra_visto');
+          }
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     api
@@ -356,7 +375,13 @@ function TorneiosPage() {
       </header>
 
       <a
+        ref={bannerRef}
         className="torneios-banner"
+        onClick={() => {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'banner_devra_clique');
+          }
+        }}
         href="https://wa.me/5521968517595?text=come%C3%A7ar"
         target="_blank"
         rel="noopener noreferrer"
