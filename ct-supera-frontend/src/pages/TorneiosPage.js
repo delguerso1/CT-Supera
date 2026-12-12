@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BANNER_DEVRA_DESKTOP, BANNER_DEVRA_MOBILE } from './bannerDevra';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
 import { INSCRITOS } from './maratonaInscritos';
@@ -352,6 +353,19 @@ function TorneiosPage() {
           </div>
         </div>
       </header>
+
+      <a
+        className="torneios-banner"
+        href="https://wa.me/5521968517595?text=come%C3%A7ar"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Devra — Cobrança e atendimento por IA no WhatsApp"
+      >
+        <picture>
+          <source media="(max-width: 700px)" srcSet={BANNER_DEVRA_MOBILE} />
+          <img src={BANNER_DEVRA_DESKTOP} alt="Devra — Cobrança e atendimento por IA no WhatsApp" />
+        </picture>
+      </a>
 
 
       {hallAberto && (
