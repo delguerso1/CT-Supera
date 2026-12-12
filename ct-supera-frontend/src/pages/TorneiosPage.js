@@ -141,6 +141,35 @@ function resolverNome(nome, organizacao, placares, categoria, profundidade = 0) 
   return nome;
 }
 
+function podioDaCategoria(nome, organizacao, placares) {
+  if (!organizacao) return [null, null, null];
+  const { grupos, jogos } = organizacao;
+  const vencedorDe = (jogo) => {
+    const placar = jogo && placares[`${nome}|${jogo.n}`];
+    if (!placar) return null;
+    return resolverNome(
+      placar.pontos_a > placar.pontos_b ? jogo.a : jogo.b, organizacao, placares, nome
+    );
+  };
+  const perdedorDe = (jogo) => {
+    const placar = jogo && placares[`${nome}|${jogo.n}`];
+    if (!placar) return null;
+    return resolverNome(
+      placar.pontos_a > placar.pontos_b ? jogo.b : jogo.a, organizacao, placares, nome
+    );
+  };
+  const final = jogos.find((j) => j.fase === 'Final');
+  if (final) {
+    const terceiro = jogos.find((j) => j.fase === 'Disputa de terceiro');
+    return [vencedorDe(final), perdedorDe(final), vencedorDe(terceiro)];
+  }
+  const todosJogos = jogos.every((j) => placares[`${nome}|${j.n}`]);
+  if (!todosJogos) return [null, null, null];
+  const tabela = grupos.flatMap((g) => classificar(g, jogos, placares, nome));
+  tabela.sort((x, y) => y.vitorias - x.vitorias || y.saldo - x.saldo || y.pontos - x.pontos);
+  return [tabela[0]?.equipe || null, tabela[1]?.equipe || null, tabela[2]?.equipe || null];
+}
+
 function TorneiosPage() {
   const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
   const [aba, setAba] = useState('duplas');
@@ -150,6 +179,9 @@ function TorneiosPage() {
   const [placares, setPlacares] = useState({});
   const [edicao, setEdicao] = useState({});
   const [salvando, setSalvando] = useState(null);
+  const [hallAberto, setHallAberto] = useState(false);
+  const [fotos, setFotos] = useState({});
+  const [enviandoFoto, setEnviandoFoto] = useState(null);
   const podeRegistrar = usuarioPodeRegistrar();
 
   useEffect(() => {
@@ -163,7 +195,37 @@ function TorneiosPage() {
         setPlacares(mapa);
       })
       .catch(() => {});
+    api
+      .get('torneios/hall-da-fama/', { params: { t: Date.now() } })
+      .then(({ data }) => {
+        const mapa = {};
+        data.forEach((f) => {
+          mapa[`${f.categoria}|${f.posicao}`] = f.foto_url;
+        });
+        setFotos(mapa);
+      })
+      .catch(() => {});
   }, []);
+
+  const enviarFoto = async (nomeCategoria, posicao, arquivo) => {
+    if (!arquivo) return;
+    const chave = `${nomeCategoria}|${posicao}`;
+    setEnviandoFoto(chave);
+    try {
+      const form = new FormData();
+      form.append('categoria', nomeCategoria);
+      form.append('posicao', posicao);
+      form.append('foto', arquivo);
+      const { data } = await api.put('torneios/hall-da-fama/', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setFotos((prev) => ({ ...prev, [chave]: data.foto_url }));
+    } catch {
+      window.alert('Não foi possível enviar a foto. Confira o login e tente de novo.');
+    } finally {
+      setEnviandoFoto(null);
+    }
+  };
 
   const salvarPlacar = async (jogo) => {
     const chave = `${categoria.nome}|${jogo.n}`;
@@ -203,10 +265,63 @@ function TorneiosPage() {
               <h1>5ª Maratona</h1>
               <p className="torneios-hero__local">12 e 13 de dezembro · Praia de Itaipuaçu</p>
             </div>
-            <span className="torneios-hero__status">Ao vivo</span>
+            <button
+              type="button"
+              className="torneios-hero__status torneios-hero__hall"
+              onClick={() => setHallAberto((v) => !v)}
+            >
+              🏆 Hall da Fama
+            </button>
           </div>
         </div>
       </header>
+
+
+      {hallAberto && (
+        <section className="torneios-hall" aria-label="Hall da Fama">
+          <h2>🏆 Hall da Fama</h2>
+          <p className="torneios-hall__sub">Os três primeiros de cada categoria</p>
+          {CATEGORIAS.map((cat) => {
+            const podio = podioDaCategoria(cat.nome, ORGANIZACAO[cat.nome], placares);
+            return (
+              <div key={cat.nome} className="torneios-hall__categoria">
+                <h3>{cat.nome}</h3>
+                <div className="torneios-hall__podio">
+                  {[1, 2, 3].map((posicao) => {
+                    const chave = `${cat.nome}|${posicao}`;
+                    const foto = fotos[chave];
+                    const nome = podio[posicao - 1];
+                    return (
+                      <figure key={posicao} className={`torneios-hall__lugar lugar-${posicao}`}>
+                        {foto ? (
+                          <img src={foto} alt={`${posicao}º lugar ${cat.nome}`} />
+                        ) : (
+                          <div className="torneios-hall__sem-foto">{posicao}º</div>
+                        )}
+                        <figcaption>
+                          <strong>{posicao}º lugar</strong>
+                          <span>{nome || 'A definir'}</span>
+                          {podeRegistrar && (
+                            <label className="torneios-hall__enviar">
+                              {enviandoFoto === chave ? 'Enviando…' : foto ? 'Trocar foto' : 'Enviar foto'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                onChange={(e) => enviarFoto(cat.nome, posicao, e.target.files[0])}
+                              />
+                            </label>
+                          )}
+                        </figcaption>
+                      </figure>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       <div className="torneios-wrap">
         <section className="torneios-categorias" aria-label="Categorias da maratona">
