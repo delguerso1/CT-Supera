@@ -431,6 +431,20 @@
   opacity: 0.6;
   cursor: wait;
 }
+.torneios-jogos__editar--sets {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.torneios-jogos__set {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.torneios-jogos__set small {
+  color: #5b7480;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .torneios-hero__hall {
   border: 0;
   cursor: pointer;
