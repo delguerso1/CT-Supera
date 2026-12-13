@@ -322,10 +322,36 @@ function TorneiosPage() {
     }
   };
 
+  const ehFinalPro = (jogo) => categoria.nome === 'Pró Masculino' && jogo.fase === 'Final';
+
   const salvarPlacar = async (jogo) => {
     const chave = `${categoria.nome}|${jogo.n}`;
     const atual = placares[chave];
     const valores = edicao[chave] || {};
+    if (ehFinalPro(jogo)) {
+      const sets = [0, 1, 2]
+        .map((i) => [valores[`s${i}a`] ?? atual?.sets?.[i]?.[0], valores[`s${i}b`] ?? atual?.sets?.[i]?.[1]])
+        .filter(([a, b]) => a !== undefined && b !== undefined && a !== '' && b !== '')
+        .map(([a, b]) => [Number(a), Number(b)]);
+      if (sets.length < 2) {
+        window.alert('Informe os dois primeiros sets (e o terceiro, se empatar 1x1).');
+        return;
+      }
+      setSalvando(chave);
+      try {
+        const { data } = await api.put('torneios/placares/', {
+          categoria: categoria.nome,
+          jogo: jogo.n,
+          sets,
+        });
+        setPlacares((prev) => ({ ...prev, [chave]: data }));
+      } catch (erro) {
+        window.alert(erro?.response?.data?.detail || 'Não foi possível salvar o placar. Confira o login e tente de novo.');
+      } finally {
+        setSalvando(null);
+      }
+      return;
+    }
     const pontosA = valores.a ?? atual?.pontos_a;
     const pontosB = valores.b ?? atual?.pontos_b;
     if (pontosA === undefined || pontosB === undefined || pontosA === '' || pontosB === '') return;
@@ -524,10 +550,56 @@ function TorneiosPage() {
                                   return placar ? (
                                     <strong className="torneios-jogos__placar">
                                       {placar.pontos_a} x {placar.pontos_b}
+                                      {placar.sets ? (
+                                        <small> ({placar.sets.map(([a, b]) => `${a}x${b}`).join(', ')})</small>
+                                      ) : null}
                                     </strong>
                                   ) : null;
                                 }
                                 const valores = edicao[chave] || {};
+                                if (ehFinalPro(jogo)) {
+                                  return (
+                                    <span className="torneios-jogos__editar torneios-jogos__editar--sets">
+                                      {[0, 1, 2].map((i) => (
+                                        <span key={i} className="torneios-jogos__set">
+                                          <small>{i + 1}º set{i === 2 ? ' (15)' : ' (21)'}</small>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            aria-label={`Set ${i + 1} de ${jogo.a}`}
+                                            value={valores[`s${i}a`] ?? placar?.sets?.[i]?.[0] ?? ''}
+                                            onChange={(e) =>
+                                              setEdicao((prev) => ({
+                                                ...prev,
+                                                [chave]: { ...prev[chave], [`s${i}a`]: e.target.value },
+                                              }))
+                                            }
+                                          />
+                                          <em>x</em>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            aria-label={`Set ${i + 1} de ${jogo.b}`}
+                                            value={valores[`s${i}b`] ?? placar?.sets?.[i]?.[1] ?? ''}
+                                            onChange={(e) =>
+                                              setEdicao((prev) => ({
+                                                ...prev,
+                                                [chave]: { ...prev[chave], [`s${i}b`]: e.target.value },
+                                              }))
+                                            }
+                                          />
+                                        </span>
+                                      ))}
+                                      <button
+                                        type="button"
+                                        disabled={salvando === chave}
+                                        onClick={() => salvarPlacar(jogo)}
+                                      >
+                                        {salvando === chave ? 'Salvando…' : 'Salvar'}
+                                      </button>
+                                    </span>
+                                  );
+                                }
                                 return (
                                   <span className="torneios-jogos__editar">
                                     <input
@@ -572,6 +644,9 @@ function TorneiosPage() {
                   ))}
                   <p className="torneios-criterio">
                     Classificação: 1) maior número de vitórias · 2) maior saldo · 3) confronto direto
+                    {categoria.nome === 'Pró Masculino'
+                      ? ' · Final em melhor de 3 sets: 21, 21 e, se empatar, terceiro set de 15 pontos'
+                      : ''}
                   </p>
                 </>
               ) : (

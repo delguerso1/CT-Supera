@@ -9,6 +9,8 @@ class Placar(models.Model):
     jogo = models.PositiveIntegerField()
     pontos_a = models.PositiveIntegerField()
     pontos_b = models.PositiveIntegerField()
+    # Final do Pró Masculino: melhor de 3 sets [[a, b], ...]; pontos_a/b = sets vencidos.
+    sets = models.JSONField(null=True, blank=True)
     atualizado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="placares_registrados",

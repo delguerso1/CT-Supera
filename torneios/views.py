@@ -14,6 +14,7 @@ def _serializar(placar):
         "jogo": placar.jogo,
         "pontos_a": placar.pontos_a,
         "pontos_b": placar.pontos_b,
+        "sets": placar.sets,
         "atualizado_em": placar.atualizado_em.isoformat(),
     }
 
@@ -39,6 +40,32 @@ class PlacaresAPIView(APIView):
             return Response({"detail": "Categoria e jogo são obrigatórios."},
                             status=status.HTTP_400_BAD_REQUEST)
 
+        sets = request.data.get("sets")
+        if sets is not None:
+            try:
+                sets = [[int(a), int(b)] for a, b in sets]
+            except (TypeError, ValueError):
+                return Response({"detail": "Sets inválidos."},
+                                status=status.HTTP_400_BAD_REQUEST)
+            vencidos_a = sum(1 for a, b in sets if a > b)
+            vencidos_b = sum(1 for a, b in sets if b > a)
+            valido = (
+                len(sets) in (2, 3)
+                and all(a >= 0 and b >= 0 and a != b for a, b in sets)
+                and max(vencidos_a, vencidos_b) == 2
+                and (len(sets) == 2 or (sets[0][0] > sets[0][1]) != (sets[1][0] > sets[1][1]))
+            )
+            if not valido:
+                return Response(
+                    {"detail": "Final em melhor de 3 sets: informe 2 sets, ou 3 se empatar 1x1."},
+                    status=status.HTTP_400_BAD_REQUEST)
+            placar, _ = Placar.objects.update_or_create(
+                categoria=categoria, jogo=jogo,
+                defaults={"pontos_a": vencidos_a, "pontos_b": vencidos_b,
+                          "sets": sets, "atualizado_por": request.user},
+            )
+            return Response(_serializar(placar))
+
         pontos_a = request.data.get("pontos_a")
         pontos_b = request.data.get("pontos_b")
         if pontos_a is None and pontos_b is None:
@@ -55,7 +82,7 @@ class PlacaresAPIView(APIView):
 
         placar, _ = Placar.objects.update_or_create(
             categoria=categoria, jogo=jogo,
-            defaults={"pontos_a": pontos_a, "pontos_b": pontos_b,
+            defaults={"pontos_a": pontos_a, "pontos_b": pontos_b, "sets": None,
                       "atualizado_por": request.user},
         )
         return Response(_serializar(placar))
