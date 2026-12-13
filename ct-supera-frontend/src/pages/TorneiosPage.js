@@ -63,13 +63,20 @@ function usuarioPodeRegistrar() {
 
 function classificar(grupo, jogos, placares, categoria) {
   const stats = new Map(grupo.equipes.map((equipe) => [equipe, { equipe, vitorias: 0, saldo: 0, pontos: 0 }]));
+  // Quarteto Misto: jogos usam "Equipe A" e o grupo lista "A — nomes".
+  const apelido = new Map();
+  grupo.equipes.forEach((equipe) => {
+    const letra = equipe.match(/^([A-Z])\s—/)?.[1];
+    if (letra) apelido.set(`Equipe ${letra}`, equipe);
+  });
+  const nomeReal = (nome) => apelido.get(nome) || nome;
   jogos
     .filter((jogo) => jogo.fase === 'Fase de grupos' || jogo.fase === 'Jogos')
     .forEach((jogo) => {
       const placar = placares[`${categoria}|${jogo.n}`];
-      if (!placar || !stats.has(jogo.a) || !stats.has(jogo.b)) return;
-      const a = stats.get(jogo.a);
-      const b = stats.get(jogo.b);
+      if (!placar || !stats.has(nomeReal(jogo.a)) || !stats.has(nomeReal(jogo.b))) return;
+      const a = stats.get(nomeReal(jogo.a));
+      const b = stats.get(nomeReal(jogo.b));
       a.saldo += placar.pontos_a - placar.pontos_b;
       b.saldo += placar.pontos_b - placar.pontos_a;
       a.pontos += placar.pontos_a;
@@ -79,11 +86,11 @@ function classificar(grupo, jogos, placares, categoria) {
     });
   const confrontoDireto = (x, y) => {
     const jogo = jogos.find(
-      (j) => (j.a === x && j.b === y) || (j.a === y && j.b === x)
+      (j) => (nomeReal(j.a) === x && nomeReal(j.b) === y) || (nomeReal(j.a) === y && nomeReal(j.b) === x)
     );
     const placar = jogo && placares[`${categoria}|${jogo.n}`];
     if (!placar) return 0;
-    const vencedor = placar.pontos_a > placar.pontos_b ? jogo.a : jogo.b;
+    const vencedor = placar.pontos_a > placar.pontos_b ? nomeReal(jogo.a) : nomeReal(jogo.b);
     return vencedor === x ? -1 : 1;
   };
   return [...stats.values()].sort(
