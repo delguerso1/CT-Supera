@@ -351,6 +351,7 @@ function CadastroUsuario({ onUserChange }) {
   const tooltipOpenedAtRef = useRef(0);
   /** Elemento do nome clicado — reposiciona o painel em scroll e mede após layout. */
   const nameTooltipTriggerRef = useRef(null);
+  const tooltipPanelRef = useRef(null);
 
   // Defina fetchUsers usando useCallback
   const fetchAllPages = async (initialUrl) => {
@@ -608,46 +609,53 @@ function CadastroUsuario({ onUserChange }) {
     return `R$ ${numero.toFixed(2).replace('.', ',')}`;
   };
 
-  const computeTooltipAnchor = useCallback((rect) => {
+  const computeTooltipAnchor = useCallback((rect, panelHeight = 0) => {
     const margin = 8;
-    const gap = 6;
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-    const viewH = vv ? vv.height : window.innerHeight;
-    const viewW = vv ? vv.width : window.innerWidth;
-    const maxW = Math.min(300, viewW - 2 * margin);
+    const gap = 8;
+    const viewH = window.innerHeight;
+    const viewW = window.innerWidth;
+    // body tem transform (index.css). position:fixed passa a ser relativo ao body,
+    // enquanto getBoundingClientRect é relativo à janela. Sem essa correção o painel
+    // sobe junto com o scroll e fica em cima do nome.
+    const bodyRect = document.body.getBoundingClientRect();
+    const maxW = Math.min(320, viewW - 2 * margin);
     const preferredMaxH = 340;
-    const minPanelH = 96;
-    /** Só abre por cima se não houver espaço mínimo abaixo — evita alternar acima/abaixo conforme o comprimento do nome. */
-    const minBelowToOpenUnder = 100;
+    const minPanelH = 72;
 
-    // Horizontal padronizado: alinhar à esquerda do nome; se ultrapassar a viewport, encostar à direita do ecrã (igual para todos).
-    let left = rect.left;
+    let leftViewport = rect.left;
     const leftMax = Math.max(margin, viewW - maxW - margin);
-    if (left > leftMax) left = leftMax;
-    if (left < margin) left = margin;
+    if (leftViewport > leftMax) leftViewport = leftMax;
+    if (leftViewport < margin) leftViewport = margin;
+    const left = leftViewport - bodyRect.left;
 
-    const belowStart = rect.bottom + gap;
-    const spaceBelow = Math.max(0, viewH - belowStart - margin);
-    const spaceAbove = Math.max(0, rect.top - margin);
-
-    let top;
-    let maxHeight;
-
-    const openBelow = spaceBelow >= minBelowToOpenUnder;
+    const belowStartViewport = rect.bottom + gap;
+    const spaceBelow = Math.max(0, viewH - belowStartViewport - margin);
+    const spaceAbove = Math.max(0, rect.top - gap - margin);
+    const measured = panelHeight > 0 ? panelHeight : 0;
+    const desired = measured > 0 ? Math.min(measured, preferredMaxH) : 160;
+    const openBelow = spaceBelow >= minPanelH && (spaceBelow >= desired || spaceBelow >= spaceAbove);
 
     if (openBelow) {
-      top = belowStart;
-      maxHeight = Math.min(preferredMaxH, Math.max(minPanelH, spaceBelow));
-    } else {
-      maxHeight = Math.min(preferredMaxH, Math.max(minPanelH, spaceAbove - gap));
-      top = rect.top - gap - maxHeight;
-      if (top < margin) {
-        maxHeight = Math.max(minPanelH, rect.top - margin - gap);
-        top = margin;
-      }
+      return {
+        top: belowStartViewport - bodyRect.top,
+        left,
+        maxWidth: maxW,
+        maxHeight: Math.min(preferredMaxH, Math.max(spaceBelow, minPanelH)),
+        placement: 'below',
+      };
     }
 
-    return { top, left, maxWidth: maxW, maxHeight };
+    const maxHeight = Math.min(preferredMaxH, Math.max(spaceAbove, minPanelH));
+    const used = measured > 0 ? Math.min(measured, maxHeight) : maxHeight;
+    let topViewport = rect.top - gap - used;
+    if (topViewport < margin) topViewport = margin;
+    return {
+      top: topViewport - bodyRect.top,
+      left,
+      maxWidth: maxW,
+      maxHeight: Math.min(maxHeight, Math.max(minPanelH, rect.top - gap - topViewport)),
+      placement: 'above',
+    };
   }, []);
 
   const handleToggleUserInfo = (e, user) => {
@@ -680,45 +688,55 @@ function CadastroUsuario({ onUserChange }) {
     setSelectedPrecadastroInfo(user);
   };
 
-  useLayoutEffect(() => {
+  const syncTooltipAnchor = useCallback(() => {
     const el = nameTooltipTriggerRef.current;
     if (!el || !el.isConnected) return;
-    const pos = computeTooltipAnchor(el.getBoundingClientRect());
-    if (selectedUserInfo) {
-      setUserTooltipAnchor(pos);
-    } else if (selectedPrecadastroInfo) {
-      setPrecadastroTooltipAnchor(pos);
+    if (!selectedUserInfo && !selectedPrecadastroInfo) return;
+    const panel = tooltipPanelRef.current;
+    const panelHeight = panel ? panel.getBoundingClientRect().height : 0;
+    const pos = computeTooltipAnchor(el.getBoundingClientRect(), panelHeight);
+    const current = selectedUserInfo ? userTooltipAnchor : precadastroTooltipAnchor;
+    if (
+      current &&
+      Math.abs(current.top - pos.top) < 1 &&
+      Math.abs(current.left - pos.left) < 1 &&
+      Math.abs((current.maxHeight || 0) - (pos.maxHeight || 0)) < 1
+    ) {
+      return;
     }
-  }, [selectedUserInfo, selectedPrecadastroInfo, computeTooltipAnchor]);
+    if (selectedUserInfo) setUserTooltipAnchor(pos);
+    else setPrecadastroTooltipAnchor(pos);
+  }, [
+    selectedUserInfo,
+    selectedPrecadastroInfo,
+    userTooltipAnchor,
+    precadastroTooltipAnchor,
+    computeTooltipAnchor,
+  ]);
+
+  useLayoutEffect(() => {
+    syncTooltipAnchor();
+  }, [syncTooltipAnchor]);
 
   useEffect(() => {
     if (!selectedUserInfo && !selectedPrecadastroInfo) return undefined;
 
-    const reposition = () => {
-      const el = nameTooltipTriggerRef.current;
-      if (!el || !el.isConnected) return;
-      const pos = computeTooltipAnchor(el.getBoundingClientRect());
-      if (selectedUserInfo) setUserTooltipAnchor(pos);
-      else if (selectedPrecadastroInfo) setPrecadastroTooltipAnchor(pos);
-    };
-
-    reposition();
-    window.addEventListener('resize', reposition);
-    document.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', syncTooltipAnchor);
+    document.addEventListener('scroll', syncTooltipAnchor, true);
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     if (vv) {
-      vv.addEventListener('resize', reposition);
-      vv.addEventListener('scroll', reposition);
+      vv.addEventListener('resize', syncTooltipAnchor);
+      vv.addEventListener('scroll', syncTooltipAnchor);
     }
     return () => {
-      window.removeEventListener('resize', reposition);
-      document.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', syncTooltipAnchor);
+      document.removeEventListener('scroll', syncTooltipAnchor, true);
       if (vv) {
-        vv.removeEventListener('resize', reposition);
-        vv.removeEventListener('scroll', reposition);
+        vv.removeEventListener('resize', syncTooltipAnchor);
+        vv.removeEventListener('scroll', syncTooltipAnchor);
       }
     };
-  }, [selectedUserInfo, selectedPrecadastroInfo, computeTooltipAnchor]);
+  }, [selectedUserInfo, selectedPrecadastroInfo, syncTooltipAnchor]);
 
   const parqQuestions = [
     {
@@ -1523,21 +1541,28 @@ function CadastroUsuario({ onUserChange }) {
     return list;
   };
 
-  // Usuários a exibir (com paginação na aba alunos)
+  const abaPaginada = activeTab === 'alunos' || activeTab === 'exalunos' || activeTab === 'precadastros';
+
+  // Usuários a exibir (10 por página em alunos, ex-alunos e pré-cadastros)
   const getUsersToDisplay = () => {
     const filtered = getFilteredUsers();
-    if (activeTab !== 'alunos' && activeTab !== 'exalunos') return filtered;
+    if (!abaPaginada) return filtered;
     const start = (paginaAlunos - 1) * USUARIOS_POR_PAGINA;
     return filtered.slice(start, start + USUARIOS_POR_PAGINA);
   };
 
-  const totalAlunosFiltrados = (activeTab === 'alunos' || activeTab === 'exalunos') ? getFilteredUsers().length : 0;
+  const totalAlunosFiltrados = abaPaginada ? getFilteredUsers().length : 0;
   const totalPaginasAlunos = Math.ceil(totalAlunosFiltrados / USUARIOS_POR_PAGINA) || 1;
+  const rotuloPaginacao = activeTab === 'exalunos'
+    ? 'ex-alunos'
+    : activeTab === 'precadastros'
+      ? 'pré-cadastros'
+      : 'alunos';
 
   // Resetar página ao mudar filtros ou aba
   useEffect(() => {
     setPaginaAlunos(1);
-  }, [activeTab, filtroCtSelecionado, filtroTurmaSelecionada, filtroBuscaNomeAluno, filtroBuscaNomeExAluno]);
+  }, [activeTab, filtroCtSelecionado, filtroTurmaSelecionada, filtroBuscaNomeAluno, filtroBuscaNomeExAluno, filtroOrigemPrecadastro, filtroStatusPrecadastro]);
 
   useEffect(() => {
     nameTooltipTriggerRef.current = null;
@@ -2184,10 +2209,10 @@ function CadastroUsuario({ onUserChange }) {
         </div>
       )}
 
-      {(activeTab === 'alunos' || activeTab === 'exalunos') && totalAlunosFiltrados > USUARIOS_POR_PAGINA && (
+      {abaPaginada && totalAlunosFiltrados > USUARIOS_POR_PAGINA && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', padding: '0.5rem 0', flexWrap: 'wrap', gap: '0.5rem' }}>
           <span style={{ color: '#666', fontSize: '0.9rem' }}>
-            Mostrando {((paginaAlunos - 1) * USUARIOS_POR_PAGINA) + 1} - {Math.min(paginaAlunos * USUARIOS_POR_PAGINA, totalAlunosFiltrados)} de {totalAlunosFiltrados} {activeTab === 'exalunos' ? 'ex-alunos' : 'alunos'}
+            Mostrando {((paginaAlunos - 1) * USUARIOS_POR_PAGINA) + 1} - {Math.min(paginaAlunos * USUARIOS_POR_PAGINA, totalAlunosFiltrados)} de {totalAlunosFiltrados} {rotuloPaginacao}
           </span>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <button
@@ -3077,6 +3102,7 @@ function CadastroUsuario({ onUserChange }) {
 
       {selectedPrecadastroInfo && precadastroTooltipAnchor && createPortal(
         <div
+          ref={tooltipPanelRef}
           data-tooltip-panel
           role="tooltip"
           style={{
@@ -3142,6 +3168,7 @@ function CadastroUsuario({ onUserChange }) {
 
       {selectedUserInfo && userTooltipAnchor && createPortal(
         <div
+          ref={tooltipPanelRef}
           data-tooltip-panel
           role="tooltip"
           style={{
