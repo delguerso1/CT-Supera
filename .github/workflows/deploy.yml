@@ -345,12 +345,21 @@ jobs:
               exit 1
             fi
             echo "📦 Restaurando backup: $latest_backup"
-            # Extrai antes de mexer na árvore no ar. Se o tar falhar, o serviço não reinicia.
-            rm -rf /root/ct-supera.restore
+            # Solta a sobra do rollback anterior antes de extrair, para não haver
+            # três cópias da app ao mesmo tempo. A árvore no ar só é trocada depois
+            # que o tar termina; se falhar, o serviço não reinicia.
+            rm -rf /root/ct-supera.old /root/ct-supera.restore
             mkdir -p /root/ct-supera.restore
-            tar -xzf "$latest_backup" -C /root/ct-supera.restore
-            test -d /root/ct-supera.restore/ct-supera
-            rm -rf /root/ct-supera.old
+            if ! tar -xzf "$latest_backup" -C /root/ct-supera.restore; then
+              rm -rf /root/ct-supera.restore
+              echo "❌ Falha ao extrair o backup; a aplicação no ar não foi alterada."
+              exit 1
+            fi
+            if [ ! -d /root/ct-supera.restore/ct-supera ]; then
+              rm -rf /root/ct-supera.restore
+              echo "❌ Backup sem o diretório ct-supera; a aplicação no ar não foi alterada."
+              exit 1
+            fi
             mv /root/ct-supera /root/ct-supera.old
             mv /root/ct-supera.restore/ct-supera /root/ct-supera
             rmdir /root/ct-supera.restore 2>/dev/null || rm -rf /root/ct-supera.restore
