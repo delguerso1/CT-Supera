@@ -93,6 +93,10 @@ jobs:
     environment:
       name: production
       url: https://ctsupera.com.br
+    env:
+      # Uma definição para todo ssh e para o ssh do rsync -e.
+      # ServerAliveCountMax permanece o valor já usado no workflow.
+      SSH_OPTS: "-T -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=40"
     steps:
       - name: Checkout código
         uses: actions/checkout@v4
@@ -116,11 +120,43 @@ jobs:
           chmod 700 "$SSH_DIR"
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > "$SSH_DIR/id_rsa"
           chmod 600 "$SSH_DIR/id_rsa"
-          ssh-keyscan -H ${{ secrets.HOST }} >> "$SSH_DIR/known_hosts"
+          # ssh-keyscan sai 0 mesmo sem chave; o critério é arquivo não vazio.
+          # Até 5 tentativas, timeout de 10s, 20s entre elas (perda intermitente no caminho).
+          host="${{ secrets.HOST }}"
+          known="${SSH_DIR}/known_hosts"
+          : > "$known"
+          scanned=0
+          for attempt in 1 2 3 4 5; do
+            echo "ssh-keyscan: tentativa ${attempt}/5..."
+            tmp="$(mktemp)"
+            if ssh-keyscan -T 10 -H "$host" > "$tmp" 2>"${tmp}.err"; then
+              if [ -s "$tmp" ]; then
+                cat "$tmp" >> "$known"
+                rm -f "$tmp" "${tmp}.err"
+                echo "ssh-keyscan: chave do host obtida na tentativa ${attempt}."
+                scanned=1
+                break
+              fi
+            fi
+            echo "ssh-keyscan: sem resposta na tentativa ${attempt}/5."
+            if [ -s "${tmp}.err" ]; then
+              sed 's/^/ssh-keyscan: /' "${tmp}.err" || true
+            fi
+            rm -f "$tmp" "${tmp}.err"
+            if [ "$attempt" -lt 5 ]; then
+              echo "ssh-keyscan: aguardando 20s antes da próxima tentativa..."
+              sleep 20
+            fi
+          done
+          if [ "$scanned" -ne 1 ]; then
+            echo "❌ ssh-keyscan falhou após 5 tentativas (timeout de 10s cada). Nenhuma chave de host foi obtida; o deploy foi interrompido."
+            exit 1
+          fi
 
       - name: Criar backup no servidor
+        id: backup
         run: |
-          ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40 ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+          ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             cd /root
             mkdir -p backups
             timestamp=$(date +%Y%m%d-%H%M%S)
@@ -131,9 +167,31 @@ jobs:
             echo "✅ Backup criado: ct-supera-backup-$timestamp.tar.gz"
           EOF
 
-      - name: Sincronizar código Backend
+      - name: Backup do PostgreSQL antes da sincronização
         run: |
-          rsync -avz --delete -e "ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40" \
+          sha="${GITHUB_SHA::7}"
+          ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} bash -s -- "$sha" << 'EOF'
+            set -euo pipefail
+            sha="$1"
+            mkdir -p /root/backups/ctsupera
+            umask 077
+            dump="/root/backups/ctsupera/predeploy-$(date +%Y%m%d-%H%M%S)-${sha}.dump"
+            sudo -u postgres pg_dump -Fc ctsupera > "$dump"
+            chmod 600 "$dump"
+            if [ ! -s "$dump" ]; then
+              echo "❌ pg_dump gerou arquivo vazio."
+              exit 1
+            fi
+            # Mesma retenção dos tarballs de código: só os 10 dumps mais recentes.
+            cd /root/backups/ctsupera
+            ls -t predeploy-*.dump | tail -n +11 | xargs -r rm
+            echo "✅ Dump PostgreSQL criado em /root/backups/ctsupera/"
+          EOF
+
+      - name: Sincronizar código Backend
+        id: sync_backend
+        run: |
+          rsync -avz --delete -e "ssh $SSH_OPTS" \
             --exclude 'venv/' \
             --exclude 'node_modules/' \
             --exclude '__pycache__/' \
@@ -158,13 +216,13 @@ jobs:
 
       - name: Sincronizar Frontend Build
         run: |
-          rsync -avz --delete -e "ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40" \
+          rsync -avz --delete -e "ssh $SSH_OPTS" \
             ct-supera-frontend/build/ \
             ${{ secrets.USERNAME }}@${{ secrets.HOST }}:/root/ct-supera/ct-supera-frontend/build/
 
       - name: Configurar cron (mensalidades, lembretes, certificado C6, sync checkout cartão, boletos, PIX C6 e slots Wellhub)
         run: |
-          ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40 ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+          ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e
             chmod +x /root/ct-supera/scripts/gerar_mensalidades.sh 2>/dev/null || true
             chmod +x /root/ct-supera/scripts/sincronizar_checkouts_cartao_c6.sh 2>/dev/null || true
@@ -185,7 +243,7 @@ jobs:
 
       - name: Executar deploy no servidor
         run: |
-          ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40 ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+          ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e
             cd /root/ct-supera
             
@@ -253,7 +311,7 @@ jobs:
 
       - name: Verificar status do serviço
         run: |
-          ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40 ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+          ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             echo "📊 Status dos serviços:"
             echo ""
             echo "=== Aplicação Django ==="
@@ -274,23 +332,39 @@ jobs:
           echo "⏰ Horário: $(date)"
 
       - name: Rollback em caso de falha
-        if: failure()
+        # Só restaura se o backup deste deploy existiu e o rsync do código chegou a rodar.
+        # Falha no pg_dump (antes de qualquer sync) deixa /root/ct-supera intacto.
+        if: failure() && steps.backup.outcome == 'success' && steps.sync_backend.outcome != 'skipped'
         run: |
-          ssh -T -o ServerAliveInterval=15 -o ServerAliveCountMax=40 ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+          ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+            set -euo pipefail
             echo "❌ Deploy falhou! Iniciando rollback..."
-            cd /root/backups
-            latest_backup=$(ls -t ct-supera-backup-*.tar.gz | head -1)
-            if [ -n "$latest_backup" ]; then
-              echo "📦 Restaurando backup: $latest_backup"
-              cd /root
-              rm -rf ct-supera.old
-              mv ct-supera ct-supera.old
-              tar -xzf backups/$latest_backup
-              sudo systemctl restart ctsupera
-              echo "✅ Rollback concluído!"
-            else
+            latest_backup=$(ls -1t /root/backups/ct-supera-backup-*.tar.gz 2>/dev/null | head -n 1 || true)
+            if [ -z "$latest_backup" ]; then
               echo "⚠️ Nenhum backup encontrado!"
+              exit 1
             fi
+            echo "📦 Restaurando backup: $latest_backup"
+            # Solta a sobra do rollback anterior antes de extrair, para não haver
+            # três cópias da app ao mesmo tempo. A árvore no ar só é trocada depois
+            # que o tar termina; se falhar, o serviço não reinicia.
+            rm -rf /root/ct-supera.old /root/ct-supera.restore
+            mkdir -p /root/ct-supera.restore
+            if ! tar -xzf "$latest_backup" -C /root/ct-supera.restore; then
+              rm -rf /root/ct-supera.restore
+              echo "❌ Falha ao extrair o backup; a aplicação no ar não foi alterada."
+              exit 1
+            fi
+            if [ ! -d /root/ct-supera.restore/ct-supera ]; then
+              rm -rf /root/ct-supera.restore
+              echo "❌ Backup sem o diretório ct-supera; a aplicação no ar não foi alterada."
+              exit 1
+            fi
+            mv /root/ct-supera /root/ct-supera.old
+            mv /root/ct-supera.restore/ct-supera /root/ct-supera
+            rmdir /root/ct-supera.restore 2>/dev/null || rm -rf /root/ct-supera.restore
+            sudo systemctl restart ctsupera
+            echo "✅ Rollback concluído!"
           EOF
 
   notify:
