@@ -30,14 +30,24 @@ function AnalyticsPageView() {
       primeiraPagina.current = false;
       return;
     }
-    if (typeof window.gtag === 'function') {
+    if (typeof window.gtag !== 'function') return;
+    // Só o caminho, sem query: links de remarcação/reset/ativação carregam
+    // token e não podem ir para o GA4. Segmentos longos (token no caminho)
+    // são redigidos.
+    const caminho = location.pathname
+      .split('/')
+      .map((parte) => (parte.length >= 24 ? '[redigido]' : parte))
+      .join('/');
+    // Espera o efeito de SEO da nova página aplicar o título.
+    const timer = setTimeout(() => {
       window.gtag('event', 'page_view', {
-        page_path: location.pathname + location.search,
-        page_location: window.location.href,
+        page_path: caminho,
+        page_location: window.location.origin + caminho,
         page_title: document.title,
       });
-    }
-  }, [location.pathname, location.search]);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
   return null;
 }
 

@@ -336,14 +336,17 @@ function TorneiosPage() {
     const atual = placares[chave];
     const valores = edicao[chave] || {};
     if (ehFinalPro(jogo)) {
-      const sets = [0, 1, 2]
-        .map((i) => [valores[`s${i}a`] ?? atual?.sets?.[i]?.[0], valores[`s${i}b`] ?? atual?.sets?.[i]?.[1]])
-        .filter(([a, b]) => a !== undefined && b !== undefined && a !== '' && b !== '')
-        .map(([a, b]) => [Number(a), Number(b)]);
-      if (sets.length < 2) {
-        window.alert('Informe os dois primeiros sets (e o terceiro, se empatar 1x1).');
+      const brutos = [0, 1, 2].map((i) => [
+        valores[`s${i}a`] ?? atual?.sets?.[i]?.[0],
+        valores[`s${i}b`] ?? atual?.sets?.[i]?.[1],
+      ]);
+      const completo = ([a, b]) => a !== undefined && b !== undefined && a !== '' && b !== '';
+      const vazio = ([a, b]) => (a === undefined || a === '') && (b === undefined || b === '');
+      if (!completo(brutos[0]) || !completo(brutos[1]) || (!completo(brutos[2]) && !vazio(brutos[2]))) {
+        window.alert('Informe os dois primeiros sets completos (e o terceiro inteiro, se empatar 1x1).');
         return;
       }
+      const sets = brutos.filter(completo).map(([a, b]) => [Number(a), Number(b)]);
       setSalvando(chave);
       try {
         const { data } = await api.put('torneios/placares/', {
