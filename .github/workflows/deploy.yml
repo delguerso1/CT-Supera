@@ -182,10 +182,14 @@ jobs:
               echo "❌ pg_dump gerou arquivo vazio."
               exit 1
             fi
+            # Mesma retenção dos tarballs de código: só os 10 dumps mais recentes.
+            cd /root/backups/ctsupera
+            ls -t predeploy-*.dump | tail -n +11 | xargs -r rm
             echo "✅ Dump PostgreSQL criado em /root/backups/ctsupera/"
           EOF
 
       - name: Sincronizar código Backend
+        id: sync_backend
         run: |
           rsync -avz --delete -e "ssh $SSH_OPTS" \
             --exclude 'venv/' \
@@ -328,23 +332,30 @@ jobs:
           echo "⏰ Horário: $(date)"
 
       - name: Rollback em caso de falha
-        if: failure() && steps.backup.outcome == 'success'
+        # Só restaura se o backup deste deploy existiu e o rsync do código chegou a rodar.
+        # Falha no pg_dump (antes de qualquer sync) deixa /root/ct-supera intacto.
+        if: failure() && steps.backup.outcome == 'success' && steps.sync_backend.outcome != 'skipped'
         run: |
           ssh $SSH_OPTS ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
+            set -euo pipefail
             echo "❌ Deploy falhou! Iniciando rollback..."
-            cd /root/backups
-            latest_backup=$(ls -t ct-supera-backup-*.tar.gz | head -1)
-            if [ -n "$latest_backup" ]; then
-              echo "📦 Restaurando backup: $latest_backup"
-              cd /root
-              rm -rf ct-supera.old
-              mv ct-supera ct-supera.old
-              tar -xzf backups/$latest_backup
-              sudo systemctl restart ctsupera
-              echo "✅ Rollback concluído!"
-            else
+            latest_backup=$(ls -1t /root/backups/ct-supera-backup-*.tar.gz 2>/dev/null | head -n 1 || true)
+            if [ -z "$latest_backup" ]; then
               echo "⚠️ Nenhum backup encontrado!"
+              exit 1
             fi
+            echo "📦 Restaurando backup: $latest_backup"
+            # Extrai antes de mexer na árvore no ar. Se o tar falhar, o serviço não reinicia.
+            rm -rf /root/ct-supera.restore
+            mkdir -p /root/ct-supera.restore
+            tar -xzf "$latest_backup" -C /root/ct-supera.restore
+            test -d /root/ct-supera.restore/ct-supera
+            rm -rf /root/ct-supera.old
+            mv /root/ct-supera /root/ct-supera.old
+            mv /root/ct-supera.restore/ct-supera /root/ct-supera
+            rmdir /root/ct-supera.restore 2>/dev/null || rm -rf /root/ct-supera.restore
+            sudo systemctl restart ctsupera
+            echo "✅ Rollback concluído!"
           EOF
 
   notify:
