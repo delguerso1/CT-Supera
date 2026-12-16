@@ -409,7 +409,8 @@ class FinalizarAgendamentoAPIView(APIView):
                         turma_ref.alunos.add(aluno)
                         from financeiro.services import criar_mensalidade_ao_vincular_turma
                         criar_mensalidade_ao_vincular_turma(
-                            aluno, turma_ref, dia_vencimento_primeira=dia_vencimento
+                            aluno, turma_ref, dia_vencimento_primeira=dia_vencimento,
+                            manter_mes_corrente=True,
                         )
 
                     precadastro.delete()
@@ -453,7 +454,8 @@ class FinalizarAgendamentoAPIView(APIView):
                     from financeiro.services import criar_mensalidade_ao_vincular_turma
                     # Ramo ja_aluno: sem 1ª parcela composta (só mensalidade via aluno.valor_mensalidade)
                     criar_mensalidade_ao_vincular_turma(
-                        usuario_aluno, turma_ref, dia_vencimento_primeira=dia_vencimento
+                        usuario_aluno, turma_ref, dia_vencimento_primeira=dia_vencimento,
+                        manter_mes_corrente=True,
                     )
                 return Response({"message": "Pré-cadastro convertido em aluno com sucesso!"}, status=status.HTTP_200_OK)
             except Exception as e:

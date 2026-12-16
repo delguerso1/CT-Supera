@@ -27,13 +27,22 @@ def _aluno_tem_ct_com_financeiro(aluno):
     ).exists()
 
 
-def criar_mensalidade_ao_vincular_turma(aluno, turma, valor_primeira_mensalidade=None, dia_vencimento_primeira=None):
+def criar_mensalidade_ao_vincular_turma(
+    aluno,
+    turma,
+    valor_primeira_mensalidade=None,
+    dia_vencimento_primeira=None,
+    manter_mes_corrente=False,
+):
     """
     Cria mensalidade quando aluno é vinculado a uma turma, se:
     - O CT da turma não tem sem_financeiro
     - Ainda não existe mensalidade para o mesmo mês/ano de vencimento (evita duplicação)
     - valor_primeira_mensalidade: valor opcional (matrícula + uniforme + mensalidade proporcional do mês)
     - dia_vencimento_primeira: dia do mês (1-31) para vencimento da primeira mensalidade
+    - manter_mes_corrente: reingresso de ex-aluno. Se o dia de vencimento do mês já passou,
+      a parcela do mês corrente é criada mesmo assim (nasce atrasada) em vez de pular para o
+      mês seguinte. Evita "buraco" que deixaria o aluno pagar o mês seguinte sem quitar o atual.
 
     Retorna a Mensalidade criada ou None se não criou.
     """
@@ -53,7 +62,7 @@ def criar_mensalidade_ao_vincular_turma(aluno, turma, valor_primeira_mensalidade
     dia_venc = min(max(1, dia_venc), ultimo_dia)
     data_vencimento = hoje.replace(day=dia_venc)
 
-    if data_vencimento < hoje:
+    if data_vencimento < hoje and not manter_mes_corrente:
         if hoje.month == 12:
             data_vencimento = data_vencimento.replace(year=hoje.year + 1, month=1)
         else:
