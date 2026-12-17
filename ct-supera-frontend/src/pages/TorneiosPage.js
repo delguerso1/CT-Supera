@@ -6,6 +6,7 @@ import { INSCRITOS } from './maratonaInscritos';
 import { ORGANIZACAO } from './maratonaJogos';
 import api from '../services/api';
 import './TorneiosPage.css';
+import { readStoredUser } from '../utils/auth';
 
 const GRUPOS = [
   {
@@ -54,7 +55,7 @@ const CATEGORIAS = GRUPOS.flatMap((grupo) =>
 
 function usuarioPodeRegistrar() {
   try {
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    const user = readStoredUser();
     return Boolean(localStorage.getItem('token')) && ['professor', 'gerente'].includes(user?.tipo);
   } catch {
     return false;

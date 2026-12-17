@@ -3,6 +3,7 @@ import api, { MEDIA_URL } from '../services/api';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
 import { formatApiDateDisplay } from '../utils/dateApi';
+import { readStoredUser } from '../utils/auth';
 
 const styles = {
   container: {
@@ -216,7 +217,7 @@ function GaleriaFotos() {
 
   useEffect(() => {
     fetchFotos();
-    const userData = JSON.parse(localStorage.getItem('user'));
+    const userData = readStoredUser();
     setUser(userData);
   }, []);
 

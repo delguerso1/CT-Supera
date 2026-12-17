@@ -12,6 +12,8 @@ import AtivarConta from './pages/AtivarConta';
 import TrabalheConoscoPage from './pages/TrabalheConoscoPage';
 import TorneiosPage from './pages/TorneiosPage';
 import Navbar from './components/Navbar';
+import ErrorBoundary from './components/ErrorBoundary';
+import { readStoredUser } from './utils/auth';
 import Footer from './components/Footer';
 import './App.css';
 import './styles/responsive.css';
@@ -57,18 +59,6 @@ function RedirectTurmasCentro() {
   return <Navigate to={`/dashboard/gerente?section=centros&centro=${centroId}`} replace />;
 }
 
-function readStoredUser() {
-  const storedUser = localStorage.getItem('user');
-  if (!storedUser) return null;
-  try {
-    return JSON.parse(storedUser);
-  } catch (error) {
-    console.error('Erro ao parsear usuário do localStorage:', error);
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
-    return null;
-  }
-}
 
 // Componente para proteger rotas que requerem autenticação.
 // O usuário é relido do localStorage quando a rota muda ou quando o painel
@@ -130,6 +120,7 @@ function App() {
       <div className="App">
         <Navbar />
         <main className="main-content-offset">
+        <ErrorBoundary>
         <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando…</div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -189,6 +180,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
+        </ErrorBoundary>
         </main>
         <Footer />
       </div>
