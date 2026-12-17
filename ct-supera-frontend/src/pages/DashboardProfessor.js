@@ -375,16 +375,13 @@ function DashboardProfessor({ user }) {
       
       try {
         setLoading(true);
-        console.log('🔍 Buscando turmas para o professor:', user.id);
         const resp = await api.get('turmas/', { params: { professor: user.id } });
-        console.log('📥 Resposta da API:', resp.data);
         const turmasData = resp.data.results || resp.data;
         setTurmas(turmasData);
 
         // Extrai centros únicos dessas turmas
         const centrosMap = {};
         turmasData.forEach(turma => {
-          console.log('📋 Processando turma:', turma);
           if (turma.ct) {
             const centroId = typeof turma.ct === 'object' ? turma.ct.id : turma.ct;
             const centroNome = turma.ct_nome || (typeof turma.ct === 'object' ? turma.ct.nome : '');
@@ -399,7 +396,6 @@ function DashboardProfessor({ user }) {
         });
         
         const centrosArray = Object.values(centrosMap);
-        console.log('🏢 Centros extraídos:', centrosArray);
         setCentros(centrosArray);
       } catch (err) {
         console.error('❌ Erro ao buscar turmas:', err);

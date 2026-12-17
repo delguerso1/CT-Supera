@@ -146,8 +146,6 @@ function LoginPage() {
     setError('');
     
     try {
-      console.log('[DEBUG] Iniciando tentativa de login...');
-      console.log('[DEBUG] CPF:', cpf);
       
       const cpfNumeros = apenasDigitosCpf(cpf);
       if (cpfNumeros.length !== 11) {
@@ -160,10 +158,8 @@ function LoginPage() {
         password: password 
       });
       
-      console.log('[DEBUG] Resposta recebida:', response.data);
       
       if (response.data.token) {
-        console.log('[DEBUG] Login bem-sucedido, armazenando dados...');
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
         
