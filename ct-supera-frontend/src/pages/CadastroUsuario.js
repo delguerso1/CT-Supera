@@ -375,11 +375,8 @@ function CadastroUsuario({ onUserChange }) {
     try {
       setLoading(true);
       setError('');
-      console.log('[DEBUG] Iniciando busca de usuários...');
-      console.log('[DEBUG] Tab ativa:', activeTab);
 
       if (isPrecadastroLikeTab(activeTab)) {
-        console.log('[DEBUG] Buscando pré-cadastros...', activeTab);
         let url = 'usuarios/precadastros/';
         const params = [];
         if (filtroStatusPrecadastro) params.push(`status=${encodeURIComponent(filtroStatusPrecadastro)}`);
@@ -390,24 +387,20 @@ function CadastroUsuario({ onUserChange }) {
         }
         if (params.length) url += `?${params.join('&')}`;
         const resultados = await fetchAllPages(url);
-        console.log('[DEBUG] Total pré-cadastros:', Array.isArray(resultados) ? resultados.length : 0);
         setUsers(resultados);
       } else {
-        console.log('[DEBUG] Buscando usuários...');
         const tipoMap = {
           'alunos': 'aluno',
           'professores': 'professor',
           'gerentes': 'gerente'
         };
         const tipoEsperado = tipoMap[activeTab];
-        console.log('[DEBUG] Tipo esperado:', tipoEsperado);
 
         let url = `usuarios/?tipo=${tipoEsperado}`;
         if (activeTab === 'alunos' && filtroTurmaSelecionada) {
           url += `&turma=${filtroTurmaSelecionada}`;
         }
         const resultados = await fetchAllPages(url);
-        console.log('[DEBUG] Total usuários:', Array.isArray(resultados) ? resultados.length : 0);
         if (Array.isArray(resultados)) {
           setUsers(resultados);
         } else {
@@ -431,7 +424,6 @@ function CadastroUsuario({ onUserChange }) {
 
   // useEffect depende de fetchUsers e activeTab
   useEffect(() => {
-    console.log('[DEBUG] useEffect disparado, tab:', activeTab);
     fetchUsers();
   }, [fetchUsers, activeTab]);
 
@@ -951,8 +943,6 @@ function CadastroUsuario({ onUserChange }) {
       dados.turmas = ids.slice(0, 2);
     }
 
-    console.log('[DEBUG] Dados enviados:', dados);
-    console.log('[DEBUG] FormData original:', formData);
 
     try {
       let response;

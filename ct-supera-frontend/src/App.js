@@ -1,13 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import SuperaNews from './pages/SuperaNews';
 import GaleriaFotos from './pages/GaleriaFotos';
-import DashboardGerente from './pages/DashboardGerente';
-import DashboardProfessor from './pages/DashboardProfessor';
-import DashboardAluno from './pages/DashboardAluno';
-import ContratoAceite from './pages/ContratoAceite';
 import AgendamentoPage from './pages/AgendamentoPage';
 import ReagendamentoPage from './pages/ReagendamentoPage';
 import EsqueciMinhaSenha from './pages/EsqueciMinhaSenha';
@@ -19,6 +15,11 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import './App.css';
 import './styles/responsive.css';
+
+const DashboardGerente = lazy(() => import('./pages/DashboardGerente'));
+const DashboardProfessor = lazy(() => import('./pages/DashboardProfessor'));
+const DashboardAluno = lazy(() => import('./pages/DashboardAluno'));
+const ContratoAceite = lazy(() => import('./pages/ContratoAceite'));
 
 
 function AnalyticsPageView() {
@@ -129,6 +130,7 @@ function App() {
       <div className="App">
         <Navbar />
         <main className="main-content-offset">
+        <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando…</div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/torneios" element={<TorneiosPage />} />
@@ -186,6 +188,7 @@ function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
         </main>
         <Footer />
       </div>

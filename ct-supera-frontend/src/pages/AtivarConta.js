@@ -73,13 +73,11 @@ const AtivarConta = () => {
     }
 
     try {
-      console.log('[DEBUG] Ativando conta...');
-      const response = await api.post(`/usuarios/ativar-conta/${uidb64}/${token}/`, {
+      await api.post(`/usuarios/ativar-conta/${uidb64}/${token}/`, {
         new_password1: formData.new_password1,
         new_password2: formData.new_password2
       });
 
-      console.log('[DEBUG] Conta ativada:', response.data);
       setMessage('Conta ativada com sucesso! Redirecionando para o login...');
       
       // Redirecionar para login após 3 segundos

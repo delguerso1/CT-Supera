@@ -57,9 +57,7 @@ function DashboardPage() {
           return;
         }
 
-        console.log('[DEBUG] Buscando dados do usuário:', user);
         const response = await api.get(`api/usuarios/usuarios/${user.id}/`);
-        console.log('[DEBUG] Resposta da API:', response.data);
         setUserData(response.data);
       } catch (error) {
         console.error('[DEBUG] Erro ao buscar dados:', error);

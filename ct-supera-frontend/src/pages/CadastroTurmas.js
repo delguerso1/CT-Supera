@@ -78,7 +78,6 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
   const fetchDiasSemana = async () => {
     try {
       const response = await api.get('turmas/diassemana/');
-      console.log("📥 Dias da semana recebidos:", response.data); // 👈 ADICIONE ISTO
       
       // Verifica se é um array direto ou dados paginados
       let diasData = [];
@@ -88,7 +87,6 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
         diasData = response.data.results;
       }
       
-      console.log("📥 Dias processados:", diasData);
       setDiasSemana(diasData);
     } catch (error) {
       console.error("❌ Erro ao buscar dias da semana:", error); // 👈 E ISTO
@@ -172,8 +170,6 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
         aceita_adultos: formData.aceita_adultos !== false
       };
       
-      console.log("📤 Dados enviados no POST:", formDataToSend); // 👈 ADICIONE ISTO
-      console.log("📤 Especificamente dias_semana:", formDataToSend.dias_semana); // 👈 E ISTO
       
       if (editId) {
         await api.put(`turmas/${editId}/`, formDataToSend);

@@ -614,12 +614,6 @@ function DashboardAluno({ user }) {
       try {
         setLoading(true);
         const resp = await api.get('alunos/painel-aluno/');
-        console.log('[DEBUG] Dados do aluno recebidos:', resp.data.usuario);
-        console.log('[DEBUG] Par-Q completed:', resp.data.usuario.parq_completed);
-        console.log('[DEBUG] Par-Q completion_date:', resp.data.usuario.parq_completion_date);
-        console.log('[DEBUG] Tipo de parq_completed:', typeof resp.data.usuario.parq_completed);
-        console.log('[DEBUG] Tipo de parq_completion_date:', typeof resp.data.usuario.parq_completion_date);
-        console.log('[DEBUG] Todos os campos do usuario:', Object.keys(resp.data.usuario));
         setAluno(resp.data.usuario);
         updateStoredUser(resp.data.usuario);
         setHistoricoAulas(resp.data.historico_aulas);
@@ -794,20 +788,11 @@ function DashboardAluno({ user }) {
       ativo: aluno.ativo,
     };
     try {
-      const updateResponse = await api.put(`usuarios/${aluno.id}/`, fullForm);
-      console.log('[DEBUG] Resposta do PUT usuarios:', updateResponse.data);
-      console.log('[DEBUG] Par-Q na resposta PUT - completed:', updateResponse.data.parq_completed);
-      console.log('[DEBUG] Par-Q na resposta PUT - completion_date:', updateResponse.data.parq_completion_date);
+      await api.put(`usuarios/${aluno.id}/`, fullForm);
       
       setSuccess('Dados atualizados com sucesso!');
       setEditMode(false);
       const resp = await api.get('alunos/painel-aluno/');
-      console.log('[DEBUG] Resposta do GET painel-aluno:', resp.data);
-      console.log('[DEBUG] Usuario completo:', resp.data.usuario);
-      console.log('[DEBUG] Par-Q completed:', resp.data.usuario.parq_completed);
-      console.log('[DEBUG] Par-Q completion_date:', resp.data.usuario.parq_completion_date);
-      console.log('[DEBUG] Tipo de parq_completed:', typeof resp.data.usuario.parq_completed);
-      console.log('[DEBUG] Tipo de parq_completion_date:', typeof resp.data.usuario.parq_completion_date);
       setAluno(resp.data.usuario);
       updateStoredUser(resp.data.usuario);
     } catch (err) {
