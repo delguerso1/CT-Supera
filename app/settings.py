@@ -152,6 +152,12 @@ REST_FRAMEWORK = {
     ],
 }
 
+REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
+    # Limite por IP nas rotas públicas sensíveis (login por CPF etc.)
+    'login': '10/min',
+    'recuperacao_senha': '5/min',
+    'primeiro_acesso': '5/min',
+}
 REST_FRAMEWORK['DEFAULT_PAGINATION_CLASS'] = 'rest_framework.pagination.PageNumberPagination'
 REST_FRAMEWORK['PAGE_SIZE'] = 10
 

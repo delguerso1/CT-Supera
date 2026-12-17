@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework import status
 from rest_framework.exceptions import ParseError, PermissionDenied, NotAuthenticated
 from django.http import Http404
@@ -497,6 +498,8 @@ class FinalizarAgendamentoAPIView(APIView):
 class LoginAPIView(APIView):
     """API para realizar login."""
     permission_classes = []  # Remove a necessidade de autenticação
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
     def post(self, request):
         try:
@@ -526,7 +529,6 @@ class LoginAPIView(APIView):
 
             if not cpf or not password:
                 body_preview = request.body[:200].decode('utf-8', errors='replace') if request.body else '(vazio)'
-                print(f"[DEBUG] Login 400 - data={data}, Content-Type={request.content_type}, body={body_preview}")
                 logger.warning(f"Login 400: cpf ou senha vazios. data={data}, Content-Type={request.content_type}")
                 return Response(
                     {"error": "CPF e senha são obrigatórios."}, 
@@ -538,19 +540,15 @@ class LoginAPIView(APIView):
             if user is None:
                 user = Usuario.objects.filter(cpf=cpf).first()
             if user is None:
-                print(f"[DEBUG] Usuário não encontrado para CPF: {cpf}")
                 return Response(
                     {"error": "Usuário não encontrado."},
                     status=status.HTTP_401_UNAUTHORIZED
                 )
-            print(f"[DEBUG] Usuário encontrado: {user.username}, Tipo: {user.tipo}, is_active: {user.is_active}, ativo: {user.ativo}")
 
             # Tenta autenticar com o username real (pode diferir do CPF digitado)
             user_auth = authenticate(request, username=user.username, password=password)
-            print(f"[DEBUG] Resultado da autenticação: {user_auth is not None}")
             if user_auth is None:
                 if not user.has_usable_password():
-                    print(f"[DEBUG] Conta sem senha definida (pendente de ativação): {cpf}")
                     return Response(
                         {
                             "error": (
@@ -560,7 +558,6 @@ class LoginAPIView(APIView):
                         },
                         status=status.HTTP_401_UNAUTHORIZED,
                     )
-                print(f"[DEBUG] Falha na autenticação para CPF: {cpf}")
                 if user.check_password(password):
                     user_auth = user
                 else:
@@ -574,9 +571,6 @@ class LoginAPIView(APIView):
                 if user.is_active:
                     # Gera ou obtém o token
                     token, created = Token.objects.get_or_create(user=user)
-                    print(f"[DEBUG] Login bem-sucedido para usuário: {user.username}")
-                    print(f"[DEBUG] Token gerado: {token.key}")
-                    print(f"[DEBUG] Dados do usuário: {user.id}, {user.username}, {user.tipo}")
                     return Response({
                         "message": "Login realizado com sucesso!",
                         "token": token.key,
@@ -585,15 +579,12 @@ class LoginAPIView(APIView):
                             user.tipo == "aluno" and not getattr(user, "contrato_aceito", False)
                         )
                     }, status=status.HTTP_200_OK)
-                print(f"[DEBUG] Tentativa de login para usuário inativo: {cpf}")
                 return Response(
                     {"error": "Conta desativada. Entre em contato com o administrador."},
                     status=status.HTTP_401_UNAUTHORIZED,
                 )
         except Exception as e:
-            print(f"[DEBUG] Erro durante o login: {str(e)}")
             import traceback
-            print(f"[DEBUG] Stack trace: {traceback.format_exc()}")
             return Response(
                 {"error": "Erro interno do servidor. Tente novamente mais tarde."}, 
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -1013,17 +1004,12 @@ class EditarExcluirUsuarioAPIView(RetrieveUpdateDestroyAPIView):
 
     def get(self, request, *args, **kwargs):
         try:
-            print(f"[DEBUG] Headers da requisição: {request.headers}")
-            print(f"[DEBUG] Usuário autenticado: {request.user}")
-            print(f"[DEBUG] Buscando usuário com ID: {kwargs.get('pk')}")
             instance = self.get_object()
-            print(f"[DEBUG] Usuário encontrado: {instance.id}, {instance.username}, {instance.tipo}")
             serializer = self.get_serializer(instance)
             return Response(serializer.data)
         except (PermissionDenied, NotAuthenticated, Http404):
             raise
         except Exception as e:
-            print(f"[DEBUG] Erro ao buscar usuário: {str(e)}")
             return Response(
                 {"error": "Erro ao buscar dados do usuário."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -1064,13 +1050,11 @@ class EditarExcluirUsuarioAPIView(RetrieveUpdateDestroyAPIView):
                 serializer.save()
                 return Response(serializer.data)
             else:
-                print(f"[DEBUG] Erros de validação: {serializer.errors}")
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         except (PermissionDenied, NotAuthenticated, Http404):
             raise
         except Exception as e:
-            print(f"[DEBUG] Erro ao atualizar usuário: {str(e)}")
             return Response(
                 {"error": f"Erro ao atualizar usuário: {str(e)}"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -1079,7 +1063,7 @@ class EditarExcluirUsuarioAPIView(RetrieveUpdateDestroyAPIView):
 
 class ReenviarConviteAPIView(APIView):
     """API para reenviar convite de ativação."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def post(self, request, usuario_id):
         try:
@@ -1124,6 +1108,8 @@ class SolicitarPrimeiroAcessoAPIView(APIView):
     informando apenas o CPF (rota pública, mesmo fluxo do convite inicial).
     """
     permission_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'primeiro_acesso'
 
     def post(self, request):
         cpf_raw = (request.data.get('cpf') or '').strip()
@@ -1206,6 +1192,8 @@ class SolicitarPrimeiroAcessoAPIView(APIView):
 class SolicitarRecuperacaoSenhaAPIView(APIView):
     """API para solicitar recuperação de senha."""
     permission_classes = []  # Não requer autenticação
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'recuperacao_senha'
 
     def post(self, request):
         serializer = SolicitarRecuperacaoSenhaSerializer(data=request.data)

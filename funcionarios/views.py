@@ -70,7 +70,7 @@ class VerificarCheckinAlunosAPIView(APIView):
     ``pode_confirmar_presenca``: sempre True para o professor alternar presente/falta no dia (check-in
     continua sendo feito pelo aluno no app quando aplicável).
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def get(self, request, turma_id):
         turma = get_object_or_404(Turma, id=turma_id)
@@ -183,7 +183,7 @@ class VerificarCheckinAlunosAPIView(APIView):
 
 class RegistrarPresencaAPIView(APIView):
     """API para registrar presença dos alunos e comparecimento de pré-cadastros (aula experimental) em uma turma."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def post(self, request, turma_id):
         turma = get_object_or_404(Turma, id=turma_id)
@@ -376,7 +376,7 @@ def _serialize_presenca(presenca: Presenca):
 
 class RelatorioPresencaAPIView(APIView):
     """API para relatório de presença (gerente)."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def get(self, request):
         if request.user.tipo != "gerente":
@@ -497,7 +497,7 @@ class RelatorioPresencaAPIView(APIView):
 
 class CorrigirPresencaAPIView(APIView):
     """API para correção de presença (gerente)."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def patch(self, request, presenca_id):
         if request.user.tipo != "gerente":
@@ -544,7 +544,7 @@ class CorrigirPresencaAPIView(APIView):
 
 class PainelProfessorAPIView(APIView):
     """API para exibir o painel do professor."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def get(self, request):
         professor = get_object_or_404(Usuario, id=request.user.id, tipo="professor")
@@ -554,7 +554,7 @@ class PainelProfessorAPIView(APIView):
 
 class AtualizarDadosProfessorAPIView(APIView):
     """API para atualizar os dados do professor."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def put(self, request):
         professor = get_object_or_404(Usuario, id=request.user.id, tipo="professor")
@@ -884,7 +884,7 @@ class ListaAlunosInativosPainelAPIView(APIView):
 
 class ListarPrecadastrosAPIView(APIView):
     """API para listar os pré-cadastros pendentes (não matriculados)."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def get(self, request):
         # Lista apenas pré-cadastros pendentes (ex-alunos ficam na aba própria)
@@ -970,7 +970,7 @@ class ConverterPrecadastroAPIView(APIView):
 
 class HistoricoAulasProfessorAPIView(APIView):
     """API para exibir o histórico de aulas do professor."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def get(self, request):
         professor = request.user
