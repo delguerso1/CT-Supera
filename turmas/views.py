@@ -2,6 +2,7 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from usuarios.permissions import IsStaffCT
 from rest_framework import status
 from django.shortcuts import get_object_or_404
 from usuarios.models import Usuario
@@ -114,7 +115,7 @@ class ListaCriarTurmasAPIView(ListCreateAPIView):
 
 class EditarExcluirTurmaAPIView(RetrieveUpdateDestroyAPIView):
     """API para editar, excluir ou visualizar uma turma."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
     serializer_class = TurmaSerializer
 
     def get_queryset(self):
@@ -142,7 +143,7 @@ class EditarExcluirTurmaAPIView(RetrieveUpdateDestroyAPIView):
 
 class ListaAlunosTurmaAPIView(APIView):
     """API para listar os alunos de uma turma."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def get(self, request, turma_id):
         turma = get_object_or_404(Turma, id=turma_id)
@@ -174,7 +175,7 @@ class ListaAlunosTurmaAPIView(APIView):
 
 class AdicionarAlunoAPIView(APIView):
     """API para adicionar alunos a uma turma."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def post(self, request, turma_id):
         turma = get_object_or_404(Turma, id=turma_id)
@@ -216,7 +217,7 @@ class AdicionarAlunoAPIView(APIView):
 
 class RemoverAlunoAPIView(APIView):
     """API para remover alunos de uma turma."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffCT]
 
     def post(self, request, turma_id):
         turma = get_object_or_404(Turma, id=turma_id)

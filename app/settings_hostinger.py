@@ -127,6 +127,11 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '10/min',
+        'recuperacao_senha': '5/min',
+        'primeiro_acesso': '5/min',
+    },
 }
 
 ROOT_URLCONF = 'app.urls'
