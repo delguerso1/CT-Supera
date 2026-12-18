@@ -11,10 +11,19 @@ Dois cenários presenciais:
    sucesso (o check-in já foi validado), nunca como erro.
 
 2. **Sem reserva (avulso)** — cria um ``WellhubCheckinAvulso`` para o aluno
-   não ficar invisível ao professor/gerente. A turma só é inferida quando o
-   horário cai numa janela inequívoca de um slot do centro naquele dia
-   (início da aula ±30 min, um único candidato); fora disso o registro fica
-   só no centro/dia, sem turma inventada.
+   não ficar invisível ao professor/gerente. O webhook ``checkin`` puro não
+   traz slot/aula/reserva, então a turma é inferida por horário no mesmo
+   centro/dia, pela regra híbrida aprovada em 2026-12-18:
+
+   a. check-in **durante** uma aula (``início ≤ t < término``) vai para essa
+      aula — prioridade máxima, resolve a sobreposição de aulas
+      consecutivas (ex.: 07:45 → aula das 07:00, não a das 08:00);
+   b. fora de aula em andamento, vale a **janela oficial** da Wellhub para
+      aula agendada: ``[início−30min, término+30min]``, bordas inclusivas
+      (ex.: 09:05 → aula 08:00–09:00; 06:30 → aula das 07:00;
+      09:30 → aula das 08:00);
+   c. fora de qualquer janela, ou dia sem slot no centro: avulso visível
+      **sem turma** — sem "turma mais próxima" como último recurso.
 
 Tudo idempotente: eventos duplicados ou fora de ordem não duplicam vínculo
 nem avulso. O backfill (``reprocessar_evento_checkin``) reaproveita a mesma
@@ -27,11 +36,12 @@ import logging
 from datetime import datetime, timedelta, timezone as dt_timezone
 from typing import Optional, Tuple
 
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from wellhub.client import WellhubAPIError, WellhubClient
+from wellhub.constants import SLOT_LENGTH_MINUTES
 from wellhub.models import (
     CadastroWellhub,
     WellhubBooking,
@@ -55,12 +65,12 @@ from wellhub.webhooks import (
 
 logger = logging.getLogger(__name__)
 
-# Janela de inferência de turma para check-in avulso: do início da aula
-# menos 30 min até o início mais 30 min (exclusivo no fim, para aulas
-# consecutivas de hora em hora não se sobreporem). Só infere com um único
-# slot candidato no centro naquele dia.
+# Inferência híbrida de turma para check-in avulso (ver docstring do módulo):
+# duração do slot Wellhub + janela oficial de check-in de aula agendada
+# (30 min antes do início até 30 min após o término, bordas inclusivas).
+DURACAO_AULA = timedelta(minutes=SLOT_LENGTH_MINUTES)
 JANELA_INFERENCIA_ANTES = timedelta(minutes=30)
-JANELA_INFERENCIA_DEPOIS = timedelta(minutes=30)
+JANELA_INFERENCIA_DEPOIS_TERMINO = timedelta(minutes=30)
 
 
 def _merge_validate_identity(user_data: dict, validate_response: dict) -> None:
@@ -193,25 +203,54 @@ def _resolve_ct(gym_id: Optional[int]):
 
 
 def _inferir_slot(ct, checkin_em: datetime) -> Optional[WellhubSlot]:
-    """Slot do centro cuja janela [início-30min, início+30min) contém o check-in.
+    """Turma do check-in avulso pela regra híbrida (mesmo centro/dia).
 
-    Só retorna quando há exatamente um candidato — ambiguidade vira avulso
-    sem turma.
+    1. Aula em andamento (``início ≤ t < término``) tem prioridade máxima.
+       Se duas aulas se sobrepõem no mesmo instante, vence a que começou
+       por último (desempate determinístico; empate de início → menor pk).
+    2. Fora de aula em andamento, janela oficial
+       ``[início−30min, término+30min]`` (bordas inclusivas). Com aulas de
+       60 min consecutivas (07:00/08:00) a sobreposição das janelas cai
+       sempre dentro de uma das aulas, já resolvida no passo 1; se mesmo
+       assim houver dois candidatos (ex.: aulas com intervalo menor que a
+       duração), vence o de início mais próximo do check-in, e em empate
+       o de início mais cedo (depois, menor pk).
+    3. Fora de qualquer janela — ou dia sem slot no centro — retorna
+       ``None``: avulso visível sem turma, sem "mais próxima".
     """
     if ct is None:
         return None
     data_local = timezone.localtime(checkin_em).date()
-    candidatos = []
-    slots = WellhubSlot.objects.filter(
-        turma__ct=ct, data_aula=data_local
-    ).select_related("turma", "turma__ct")
-    for slot in slots:
-        inicio = slot.occur_date
-        if inicio - JANELA_INFERENCIA_ANTES <= checkin_em < inicio + JANELA_INFERENCIA_DEPOIS:
-            candidatos.append(slot)
-    if len(candidatos) == 1:
-        return candidatos[0]
-    return None
+    slots = list(
+        WellhubSlot.objects.filter(turma__ct=ct, data_aula=data_local)
+        .select_related("turma", "turma__ct")
+        .order_by("occur_date", "id")
+    )
+    em_andamento = [
+        slot
+        for slot in slots
+        if slot.occur_date <= checkin_em < slot.occur_date + DURACAO_AULA
+    ]
+    if em_andamento:
+        # Última a começar; order_by já deixa o menor pk primeiro em empate.
+        return max(em_andamento, key=lambda s: (s.occur_date, -s.pk))
+    na_janela = [
+        slot
+        for slot in slots
+        if slot.occur_date - JANELA_INFERENCIA_ANTES
+        <= checkin_em
+        <= slot.occur_date + DURACAO_AULA + JANELA_INFERENCIA_DEPOIS_TERMINO
+    ]
+    if not na_janela:
+        return None
+    return min(
+        na_janela,
+        key=lambda s: (
+            abs((s.occur_date - checkin_em).total_seconds()),
+            s.occur_date,
+            s.pk,
+        ),
+    )
 
 
 def _chave_avulso(gympass_id: str, checkin_em: datetime, ct, slot) -> str:
@@ -278,41 +317,101 @@ def _vincular_booking(booking, cadastro, user_data, validate_response, checkin_e
     return "already_linked" if ja_validado else "linked_booking"
 
 
+def _acao_reparo_avulso(slot_antigo_id, slot_novo_id) -> str:
+    if slot_antigo_id == slot_novo_id:
+        return "avulso_existente"
+    if slot_antigo_id is None:
+        return "avulso_vinculado_turma"
+    return "avulso_corrigido_turma"
+
+
+def _reparar_avulso(existente, slot, ct, chave, evento):
+    """Aplica a inferência atual a um avulso já existente, sem duplicar.
+
+    Cobre o reprocessamento após mudança de regra: avulso sem turma que a
+    janela híbrida captura vira ``avulso_vinculado_turma``; avulso preso à
+    turma errada (ex.: regra antiga ±30min jogava 07:45 para a aula das
+    08:00) vira ``avulso_corrigido_turma``; sem mudança,
+    ``avulso_existente`` (idempotente).
+    """
+    novo_slot_id = slot.pk if slot else None
+    acao = _acao_reparo_avulso(existente.slot_id, novo_slot_id)
+    outro = (
+        WellhubCheckinAvulso.objects.filter(chave_idempotencia=chave)
+        .exclude(pk=existente.pk)
+        .first()
+    )
+    if outro is not None:
+        # A nova chave já representa este check-in (par de eventos):
+        # funde no registro existente para não duplicar na turma.
+        existente.delete()
+        if outro.slot_id != novo_slot_id:
+            outro.slot = slot
+            outro.turma = slot.turma if slot else None
+            outro.save(update_fields=["slot", "turma", "atualizado_em"])
+        return outro, acao
+    campos = []
+    if existente.chave_idempotencia != chave:
+        existente.chave_idempotencia = chave
+        campos.append("chave_idempotencia")
+    if existente.slot_id != novo_slot_id:
+        existente.slot = slot
+        existente.turma = slot.turma if slot else None
+        campos.extend(["slot", "turma"])
+    if ct is not None and existente.ct_id != ct.pk:
+        existente.ct = ct
+        campos.append("ct")
+    if existente.evento_id is None and evento is not None:
+        # OneToOne: só aponta para o evento se ele ainda não tem avulso.
+        if not WellhubCheckinAvulso.objects.filter(evento=evento).exists():
+            existente.evento = evento
+            campos.append("evento")
+    if campos:
+        campos.append("atualizado_em")
+        existente.save(update_fields=campos)
+    return existente, acao
+
+
+def _avulso_equivalente(cadastro, gympass_id, checkin_em):
+    """Avulso do mesmo aluno/dia a até 10 min deste check-in (mesma visita).
+
+    É o que permite ao reprocessamento reparar um avulso criado sem vínculo
+    com este evento (ex.: criado ao vivo) em vez de inserir um segundo
+    registro quando a chave de idempotência muda com a nova inferência.
+    """
+    if not cadastro or not cadastro.pk:
+        return None
+    data_local = timezone.localtime(checkin_em).date()
+    candidatos = [
+        avulso
+        for avulso in WellhubCheckinAvulso.objects.filter(
+            models.Q(cadastro=cadastro) | models.Q(wellhub_user_id=gympass_id),
+            data=data_local,
+        )
+        if abs((avulso.checkin_em - checkin_em).total_seconds()) <= 10 * 60
+    ]
+    if not candidatos:
+        return None
+    return min(
+        candidatos,
+        key=lambda a: (abs((a.checkin_em - checkin_em).total_seconds()), a.pk),
+    )
+
+
 def _criar_avulso(cadastro, gympass_id, gym_id, ct, checkin_em, validate_response, evento):
     slot = _inferir_slot(ct, checkin_em)
     chave = _chave_avulso(gympass_id, checkin_em, ct, slot)
+    existente = None
     if evento is not None:
-        # Reprocessamento do mesmo evento: se a inferência mudou desde a
-        # criação (ex.: slot passou a existir), repara o avulso existente em
-        # vez de tentar inserir outro com o mesmo evento (OneToOne).
         existente = WellhubCheckinAvulso.objects.filter(evento=evento).first()
-        if existente is not None:
-            outro = (
-                WellhubCheckinAvulso.objects.filter(chave_idempotencia=chave)
-                .exclude(pk=existente.pk)
-                .first()
-            )
-            if outro is not None:
-                # A nova chave já representa este check-in (par de eventos):
-                # funde no registro existente para não duplicar na turma.
-                existente.delete()
-                return outro, "avulso_existente"
-            campos = []
-            if existente.chave_idempotencia != chave:
-                existente.chave_idempotencia = chave
-                campos.append("chave_idempotencia")
-            novo_slot_id = slot.pk if slot else None
-            if existente.slot_id != novo_slot_id:
-                existente.slot = slot
-                existente.turma = slot.turma if slot else None
-                campos.extend(["slot", "turma"])
-            if ct is not None and existente.ct_id != ct.pk:
-                existente.ct = ct
-                campos.append("ct")
-            if campos:
-                campos.append("atualizado_em")
-                existente.save(update_fields=campos)
-            return existente, "avulso_existente"
+    if existente is None:
+        existente = _avulso_equivalente(cadastro, gympass_id, checkin_em)
+    if existente is None:
+        existente = WellhubCheckinAvulso.objects.filter(
+            chave_idempotencia=chave
+        ).first()
+    if existente is not None:
+        return _reparar_avulso(existente, slot, ct, chave, evento)
     avulso, created = WellhubCheckinAvulso.objects.get_or_create(
         chave_idempotencia=chave,
         defaults={
@@ -329,23 +428,8 @@ def _criar_avulso(cadastro, gympass_id, gym_id, ct, checkin_em, validate_respons
         },
     )
     if not created:
-        # Reprocessamento/par de eventos: completa o que faltar, sem duplicar.
-        campos = []
-        if avulso.evento_id is None and evento is not None:
-            # OneToOne: só aponta para o evento se ele ainda não tem avulso.
-            if not WellhubCheckinAvulso.objects.filter(evento=evento).exists():
-                avulso.evento = evento
-                campos.append("evento")
-        if slot is not None and avulso.slot_id is None:
-            avulso.slot = slot
-            avulso.turma = slot.turma
-            campos.extend(["slot", "turma"])
-        if campos:
-            campos.append("atualizado_em")
-            avulso.save(update_fields=campos)
-        return avulso, "avulso_existente"
+        return _reparar_avulso(avulso, slot, ct, chave, evento)
     return avulso, "avulso_criado"
-
 
 @transaction.atomic
 def handle_checkin_occurred(
@@ -359,7 +443,10 @@ def handle_checkin_occurred(
     Recebe webhook de check-in e confirma na Wellhub via POST /access/v1/validate.
 
     Retorna (ação, gympass_id), onde ação é uma de: ``linked_booking``,
-    ``already_linked``, ``avulso_criado`` ou ``avulso_existente``.
+    ``already_linked``, ``avulso_criado``, ``avulso_existente``,
+    ``avulso_vinculado_turma`` (existente sem turma ganhou turma na
+    inferência atual) ou ``avulso_corrigido_turma`` (existente estava em
+    outra turma).
 
     ``validate=False`` é o caminho do backfill: o evento já foi validado na
     época (processado ou "already validated"), então não chama a Wellhub de
