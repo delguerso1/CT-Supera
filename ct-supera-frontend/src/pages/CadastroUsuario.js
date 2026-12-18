@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api, { MEDIA_URL } from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 import {
   apenasDigitosCpf,
   formatarCpfMascara,
@@ -1666,6 +1667,11 @@ function CadastroUsuario({ onUserChange }) {
         </button>
       </div>
 
+      <TopicoExpansivel
+        titulo="Buscar e filtrar"
+        icone="🔎"
+        descricao="Busca e filtros da lista abaixo"
+      >
       {/* Filtros de pré-cadastro: por tipo (origem) e por status (ciclo de vida) */}
       {activeTab === 'precadastros' && (
         <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -1917,6 +1923,14 @@ function CadastroUsuario({ onUserChange }) {
         </div>
       )}
 
+      </TopicoExpansivel>
+
+      <TopicoExpansivel
+        titulo="Lista"
+        icone="👥"
+        descricao="Alunos, professores, gerentes, pré-cadastros e ex-alunos"
+        inicialmenteAberto
+      >
       {error && <div style={styles.error}>{error}</div>}
       {success && <div style={styles.success}>{success}</div>}
 
@@ -2239,6 +2253,8 @@ function CadastroUsuario({ onUserChange }) {
           </div>
         </div>
       )}
+
+      </TopicoExpansivel>
 
       {showModal && (
         <div ref={usuarioModalOverlayRef} style={styles.modal}>

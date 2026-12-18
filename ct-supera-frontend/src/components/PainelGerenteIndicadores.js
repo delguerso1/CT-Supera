@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
+import TopicoExpansivel from './TopicoExpansivel';
 
 // Painéis novos do gerente (nova UI aprovada; produção antecipada e
 // autorizada pelo Renato em 2026-12-18).
@@ -341,10 +342,7 @@ export default function PainelGerenteIndicadores({
   );
 
   const painelAtencao = (
-    <section style={styles.cardFull} aria-label="Precisa de atenção">
-      <h3 style={styles.title}>
-        <span aria-hidden="true">⚠️</span> Precisa de atenção
-      </h3>
+    <section aria-label="Precisa de atenção">
       <p style={styles.subtitle}>Toque num item para abrir a tela correspondente.</p>
       <div>
         {itensAtencao.map((item) => (
@@ -374,10 +372,7 @@ export default function PainelGerenteIndicadores({
   );
 
   const painelOcupacao = (
-    <section style={styles.cardFull} aria-label="Ocupação das turmas">
-      <h3 style={styles.title}>
-        <span aria-hidden="true">🏐</span> Ocupação das turmas
-      </h3>
+    <section aria-label="Ocupação das turmas">
       <p style={styles.subtitle}>
         Alunos ativos por turma em relação à capacidade cadastrada.
       </p>
@@ -430,10 +425,26 @@ export default function PainelGerenteIndicadores({
   if (mostrarReceita) {
     return <div>{painelReceita}</div>;
   }
+  // Mesmo padrão de tópicos expansíveis da aba Relatórios (Renato,
+  // 2026-12-18): Precisa de atenção já vem expandido (alertas do dia);
+  // Ocupação começa retraída.
   return (
     <div>
-      {painelAtencao}
-      {painelOcupacao}
+      <TopicoExpansivel
+        titulo="Precisa de atenção"
+        icone="⚠️"
+        descricao="Pendências que pedem ação do gerente"
+        inicialmenteAberto
+      >
+        {painelAtencao}
+      </TopicoExpansivel>
+      <TopicoExpansivel
+        titulo="Ocupação das turmas"
+        icone="🏐"
+        descricao="Alunos ativos por turma em relação à capacidade"
+      >
+        {painelOcupacao}
+      </TopicoExpansivel>
     </div>
   );
 }

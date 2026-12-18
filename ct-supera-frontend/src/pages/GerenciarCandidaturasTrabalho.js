@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import api from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 import { formatApiDateTimeDisplay } from '../utils/dateApi';
 
 function modalidades(c) {
@@ -72,6 +73,12 @@ function GerenciarCandidaturasTrabalho() {
 
   return (
     <div>
+      <TopicoExpansivel
+        titulo="Candidaturas recebidas"
+        icone="📋"
+        descricao="Candidaturas enviadas pela página Trabalhe conosco"
+        inicialmenteAberto
+      >
       <div
         style={{
           display: 'flex',
@@ -168,9 +175,15 @@ function GerenciarCandidaturasTrabalho() {
         </div>
       ) : null}
 
+      </TopicoExpansivel>
+
       {lista.some((c) => c.mensagem) ? (
-        <div style={{ marginTop: '24px' }}>
-          <h3 style={{ fontSize: '16px', color: '#1F6C86', marginBottom: '12px' }}>Mensagens</h3>
+        <TopicoExpansivel
+          titulo="Mensagens"
+          icone="💬"
+          descricao="Mensagens enviadas pelos candidatos"
+        >
+        <div>
           <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#444', lineHeight: 1.5 }}>
             {lista
               .filter((c) => c.mensagem && String(c.mensagem).trim())
@@ -181,6 +194,7 @@ function GerenciarCandidaturasTrabalho() {
               ))}
           </ul>
         </div>
+        </TopicoExpansivel>
       ) : null}
     </div>
   );
