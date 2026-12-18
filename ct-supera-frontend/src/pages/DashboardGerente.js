@@ -1006,7 +1006,10 @@ function DashboardGerente({ user }) {
         </div>
       </div>
 
+      {/* Precisa de atenção + Ocupação das turmas ficam no Dashboard;
+          a Receita Mensal fica na aba Relatórios (renderRelatorios). */}
       <PainelGerenteIndicadores
+        variante="dashboard"
         onAbrirSecao={(secao) => {
           // "Turmas cheias" abre a lista de centros, não o último centro aberto.
           // Sem reescrever a query string: mudar a busca recria o `user` no
@@ -1388,6 +1391,8 @@ function DashboardGerente({ user }) {
         <span>📑</span>
         Relatórios
       </h2>
+      {/* Receita Mensal (6 meses) no topo da aba Relatórios. */}
+      <PainelGerenteIndicadores variante="relatorios" />
       <RelatoriosGerente user={user} />
     </div>
   );

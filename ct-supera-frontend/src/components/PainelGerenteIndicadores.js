@@ -1,26 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 
-// Painéis novos do gerente (nova UI aprovada; deploy só no início de 2027):
-// Receita Mensal (6 meses), Precisa de atenção e Ocupação das turmas.
+// Painéis novos do gerente (nova UI aprovada; deploy só no início de 2027).
+// Localização definida pelo Renato em 2026-12-18: Receita Mensal (6 meses)
+// fica na aba Relatórios; Precisa de atenção e Ocupação das turmas ficam no
+// Dashboard. A prop `variante` ('dashboard' | 'relatorios') escolhe o que
+// renderizar — cada seção só monta quando está ativa, então o endpoint é
+// chamado uma vez por tela, sem duplicar.
 // Visual claro na direção aprovada: teal do CT + amarelo areia #E0CC98 da logo.
 const TEAL = '#1F6C86';
 const AREIA = '#E0CC98';
 
 const styles = {
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-    gap: '20px',
-    marginBottom: '20px',
-  },
-  card: {
-    backgroundColor: 'white',
-    borderRadius: '12px',
-    padding: '24px',
-    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-    border: '1px solid #e0e0e0',
-  },
   cardFull: {
     backgroundColor: 'white',
     borderRadius: '12px',
@@ -213,7 +204,8 @@ function formatBRLCompact(value) {
   return formatBRL(numero);
 }
 
-export default function PainelGerenteIndicadores({ onAbrirSecao }) {
+export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'dashboard' }) {
+  const mostrarReceita = variante === 'relatorios';
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
@@ -237,12 +229,18 @@ export default function PainelGerenteIndicadores({ onAbrirSecao }) {
   }, [carregar]);
 
   if (carregando) {
-    return <div style={styles.errorBox}>Carregando indicadores…</div>;
+    return (
+      <div style={styles.errorBox}>
+        {mostrarReceita ? 'Carregando Receita Mensal…' : 'Carregando indicadores…'}
+      </div>
+    );
   }
   if (erro || !dados) {
     return (
       <div style={styles.errorBox}>
-        Não foi possível carregar Receita Mensal, Ocupação e Precisa de atenção.
+        {mostrarReceita
+          ? 'Não foi possível carregar a Receita Mensal.'
+          : 'Não foi possível carregar Ocupação e Precisa de atenção.'}
         <button type="button" style={styles.retryButton} onClick={carregar}>
           Tentar novamente
         </button>
@@ -286,130 +284,141 @@ export default function PainelGerenteIndicadores({ onAbrirSecao }) {
     },
   ];
 
-  return (
-    <div>
-      <div style={styles.grid}>
-        <section style={styles.card} aria-label="Receita Mensal">
-          <h3 style={styles.title}>
-            <span aria-hidden="true">💵</span> Receita Mensal
-          </h3>
-          <p style={styles.subtitle}>
-            Mensalidades pagas nos últimos 6 meses · total de{' '}
-            {formatBRL(dados.receita_total_6_meses)}
-          </p>
-          {receita.length === 0 ? (
-            <p style={styles.noData}>Sem dados de receita.</p>
-          ) : (
-            <div style={styles.chart}>
-              {receita.map((mes, indice) => {
-                const total = Number(mes.total) || 0;
-                const altura =
-                  maiorReceita > 0 ? Math.max((total / maiorReceita) * 100, 2) : 2;
-                const atual = indice === receita.length - 1;
-                return (
-                  <div
-                    key={`${mes.ano}-${mes.mes}`}
-                    style={styles.barColumn}
-                    title={`${mes.rotulo_longo}: ${formatBRL(total)} (${mes.quantidade} mensalidade(s) paga(s))`}
-                  >
-                    <span style={styles.barValue}>{formatBRLCompact(total)}</span>
-                    <div
-                      style={{
-                        ...styles.bar,
-                        ...(atual ? styles.barCurrent : null),
-                        height: `${altura}%`,
-                      }}
-                    />
-                    <span style={styles.barLabel}>{mes.rotulo}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section style={styles.card} aria-label="Precisa de atenção">
-          <h3 style={styles.title}>
-            <span aria-hidden="true">⚠️</span> Precisa de atenção
-          </h3>
-          <p style={styles.subtitle}>Toque num item para abrir a tela correspondente.</p>
-          <div>
-            {itensAtencao.map((item) => (
-              <button
-                key={item.chave}
-                type="button"
-                style={styles.attentionItem}
-                onClick={() => onAbrirSecao && onAbrirSecao(item.secao)}
+  const painelReceita = (
+    <section style={styles.cardFull} aria-label="Receita Mensal">
+      <h3 style={styles.title}>
+        <span aria-hidden="true">💵</span> Receita Mensal
+      </h3>
+      <p style={styles.subtitle}>
+        Mensalidades pagas nos últimos 6 meses · total de{' '}
+        {formatBRL(dados.receita_total_6_meses)}
+      </p>
+      {receita.length === 0 ? (
+        <p style={styles.noData}>Sem dados de receita.</p>
+      ) : (
+        <div style={styles.chart}>
+          {receita.map((mes, indice) => {
+            const total = Number(mes.total) || 0;
+            const altura =
+              maiorReceita > 0 ? Math.max((total / maiorReceita) * 100, 2) : 2;
+            const atual = indice === receita.length - 1;
+            return (
+              <div
+                key={`${mes.ano}-${mes.mes}`}
+                style={styles.barColumn}
+                title={`${mes.rotulo_longo}: ${formatBRL(total)} (${mes.quantidade} mensalidade(s) paga(s))`}
               >
-                <span
+                <span style={styles.barValue}>{formatBRLCompact(total)}</span>
+                <div
                   style={{
-                    ...styles.attentionBadge,
-                    ...(item.valor === 0 ? styles.attentionBadgeZero : null),
+                    ...styles.bar,
+                    ...(atual ? styles.barCurrent : null),
+                    height: `${altura}%`,
                   }}
-                >
-                  {item.valor}
-                </span>
-                <span style={styles.attentionText}>
-                  {item.rotulo}
-                  <span style={styles.attentionHint}>{item.dica}</span>
-                </span>
-                <span aria-hidden="true">›</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
+                />
+                <span style={styles.barLabel}>{mes.rotulo}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
 
-      <section style={styles.cardFull} aria-label="Ocupação das turmas">
-        <h3 style={styles.title}>
-          <span aria-hidden="true">🏐</span> Ocupação das turmas
-        </h3>
-        <p style={styles.subtitle}>
-          Alunos ativos por turma em relação à capacidade cadastrada.
-        </p>
-        {ocupacao.length === 0 ? (
-          <p style={styles.noData}>Nenhuma turma ativa cadastrada.</p>
-        ) : (
-          <div style={styles.occupancyList}>
-            {ocupacao.map((turma) => (
-              <div key={turma.id} style={styles.occupancyItem}>
-                <div style={styles.occupancyHeader}>
-                  <strong>
-                    {turma.ct_nome} · {turma.horario}
-                  </strong>
-                  {turma.cheia ? (
-                    <span style={styles.fullBadge}>Cheia</span>
-                  ) : turma.capacidade_definida ? (
-                    <span>
-                      {turma.alunos_ativos}/{turma.capacidade_maxima} ·{' '}
-                      {turma.vagas_disponiveis} vaga(s)
-                    </span>
-                  ) : (
-                    <span>capacidade não definida</span>
-                  )}
-                </div>
-                <div style={styles.occupancyMeta}>
-                  {(turma.dias_semana || []).join(', ')}
-                  {turma.capacidade_definida
-                    ? ` · ${turma.percentual_ocupacao}% ocupada`
-                    : ` · ${turma.alunos_ativos} aluno(s) ativo(s)`}
-                </div>
-                {turma.capacidade_definida && (
-                  <div style={styles.track}>
-                    <div
-                      style={{
-                        ...styles.fill,
-                        ...(turma.cheia ? styles.fillFull : null),
-                        width: `${Math.min(turma.percentual_ocupacao || 0, 100)}%`,
-                      }}
-                    />
-                  </div>
+  const painelAtencao = (
+    <section style={styles.cardFull} aria-label="Precisa de atenção">
+      <h3 style={styles.title}>
+        <span aria-hidden="true">⚠️</span> Precisa de atenção
+      </h3>
+      <p style={styles.subtitle}>Toque num item para abrir a tela correspondente.</p>
+      <div>
+        {itensAtencao.map((item) => (
+          <button
+            key={item.chave}
+            type="button"
+            style={styles.attentionItem}
+            onClick={() => onAbrirSecao && onAbrirSecao(item.secao)}
+          >
+            <span
+              style={{
+                ...styles.attentionBadge,
+                ...(item.valor === 0 ? styles.attentionBadgeZero : null),
+              }}
+            >
+              {item.valor}
+            </span>
+            <span style={styles.attentionText}>
+              {item.rotulo}
+              <span style={styles.attentionHint}>{item.dica}</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+
+  const painelOcupacao = (
+    <section style={styles.cardFull} aria-label="Ocupação das turmas">
+      <h3 style={styles.title}>
+        <span aria-hidden="true">🏐</span> Ocupação das turmas
+      </h3>
+      <p style={styles.subtitle}>
+        Alunos ativos por turma em relação à capacidade cadastrada.
+      </p>
+      {ocupacao.length === 0 ? (
+        <p style={styles.noData}>Nenhuma turma ativa cadastrada.</p>
+      ) : (
+        <div style={styles.occupancyList}>
+          {ocupacao.map((turma) => (
+            <div key={turma.id} style={styles.occupancyItem}>
+              <div style={styles.occupancyHeader}>
+                <strong>
+                  {turma.ct_nome} · {turma.horario}
+                </strong>
+                {turma.cheia ? (
+                  <span style={styles.fullBadge}>Cheia</span>
+                ) : turma.capacidade_definida ? (
+                  <span>
+                    {turma.alunos_ativos}/{turma.capacidade_maxima} ·{' '}
+                    {turma.vagas_disponiveis} vaga(s)
+                  </span>
+                ) : (
+                  <span>capacidade não definida</span>
                 )}
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+              <div style={styles.occupancyMeta}>
+                {(turma.dias_semana || []).join(', ')}
+                {turma.capacidade_definida
+                  ? ` · ${turma.percentual_ocupacao}% ocupada`
+                  : ` · ${turma.alunos_ativos} aluno(s) ativo(s)`}
+              </div>
+              {turma.capacidade_definida && (
+                <div style={styles.track}>
+                  <div
+                    style={{
+                      ...styles.fill,
+                      ...(turma.cheia ? styles.fillFull : null),
+                      width: `${Math.min(turma.percentual_ocupacao || 0, 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+
+  // Receita Mensal só na aba Relatórios; atenção + ocupação só no Dashboard.
+  if (mostrarReceita) {
+    return <div>{painelReceita}</div>;
+  }
+  return (
+    <div>
+      {painelAtencao}
+      {painelOcupacao}
     </div>
   );
 }

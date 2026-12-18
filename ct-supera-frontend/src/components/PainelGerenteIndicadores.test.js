@@ -7,6 +7,10 @@ jest.mock('../services/api', () => ({
   default: { get: jest.fn() },
 }));
 
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
 const dados = {
   receita_mensal: [
     { ano: 2026, mes: 7, rotulo: 'jul/26', rotulo_longo: 'julho de 2026', total: 0, quantidade: 0 },
@@ -53,15 +57,15 @@ const dados = {
   },
 };
 
-test('renderiza os três painéis e navega ao tocar num alerta', async () => {
+test('Dashboard: Precisa de atenção + Ocupação, sem Receita Mensal', async () => {
   api.get.mockResolvedValue({ data: dados });
   const onAbrirSecao = jest.fn();
-  render(<PainelGerenteIndicadores onAbrirSecao={onAbrirSecao} />);
+  render(<PainelGerenteIndicadores variante="dashboard" onAbrirSecao={onAbrirSecao} />);
 
-  expect(await screen.findByText('Receita Mensal')).toBeInTheDocument();
-  expect(screen.getByText('Precisa de atenção')).toBeInTheDocument();
+  expect(await screen.findByText('Precisa de atenção')).toBeInTheDocument();
   expect(screen.getByText('Ocupação das turmas')).toBeInTheDocument();
-  expect(screen.getByText('dez/26')).toBeInTheDocument();
+  expect(screen.queryByText('Receita Mensal')).not.toBeInTheDocument();
+  expect(screen.queryByText('dez/26')).not.toBeInTheDocument();
   expect(screen.getByText('Cheia')).toBeInTheDocument();
   expect(screen.getByText('capacidade não definida')).toBeInTheDocument();
   expect(api.get).toHaveBeenCalledWith('funcionarios/painel-gerente/indicadores/');
@@ -70,10 +74,29 @@ test('renderiza os três painéis e navega ao tocar num alerta', async () => {
   expect(onAbrirSecao).toHaveBeenCalledWith('financeiro');
 });
 
-test('falha da API mostra aviso sem quebrar a tela', async () => {
+test('Relatórios: só Receita Mensal, sem atenção nem ocupação', async () => {
+  api.get.mockResolvedValue({ data: dados });
+  render(<PainelGerenteIndicadores variante="relatorios" />);
+
+  expect(await screen.findByText('Receita Mensal')).toBeInTheDocument();
+  expect(screen.getByText('dez/26')).toBeInTheDocument();
+  expect(screen.queryByText('Precisa de atenção')).not.toBeInTheDocument();
+  expect(screen.queryByText('Ocupação das turmas')).not.toBeInTheDocument();
+  expect(api.get).toHaveBeenCalledWith('funcionarios/painel-gerente/indicadores/');
+});
+
+test('falha da API no Dashboard mostra aviso sem quebrar a tela', async () => {
   api.get.mockRejectedValue(new Error('rede'));
-  render(<PainelGerenteIndicadores onAbrirSecao={jest.fn()} />);
+  render(<PainelGerenteIndicadores variante="dashboard" onAbrirSecao={jest.fn()} />);
   expect(
-    await screen.findByText(/Não foi possível carregar Receita Mensal/i)
+    await screen.findByText(/Não foi possível carregar Ocupação e Precisa de atenção/i)
+  ).toBeInTheDocument();
+});
+
+test('falha da API em Relatórios mostra aviso da Receita Mensal', async () => {
+  api.get.mockRejectedValue(new Error('rede'));
+  render(<PainelGerenteIndicadores variante="relatorios" />);
+  expect(
+    await screen.findByText(/Não foi possível carregar a Receita Mensal/i)
   ).toBeInTheDocument();
 });
