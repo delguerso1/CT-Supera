@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 import {
   formatarLabelSemana,
   podeSemanaAnterior,
@@ -334,8 +335,13 @@ function GerenciarCadastrosWellhub() {
 
   return (
     <div style={styles.container}>
+      <TopicoExpansivel
+        titulo="Cadastros e check-ins Wellhub"
+        icone="🏐"
+        descricao="Filtrar por mês, turma e semana e gerenciar os cadastros"
+        inicialmenteAberto
+      >
       <div style={styles.header}>
-        <h2 style={styles.title}>Gerenciar Cadastros Wellhub</h2>
         <button
           type="button"
           onClick={sincronizarSlots}
@@ -575,6 +581,7 @@ function GerenciarCadastrosWellhub() {
         </div>
       )}
 
+      </TopicoExpansivel>
       {editando && (
         <div style={styles.modal} onClick={() => !salvando && setEditando(null)} role="presentation">
           <div

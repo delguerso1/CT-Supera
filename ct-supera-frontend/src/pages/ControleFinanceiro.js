@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import api, { normalizeDrfNextUrl } from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 import {
   apiDateToInputDate,
   formatApiDateDisplay,
@@ -373,8 +374,16 @@ function ControleFinanceiro({ user, onDataChange }) {
   if (erro) return <div style={{ color: 'red' }}>{erro}</div>;
 
   return (
-    <div className="controle-financeiro-container" style={{...styles?.card, background: '#fff', padding: 24, borderRadius: 8, width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflowX: 'hidden'}}>
-      <h2 style={styles?.cardTitle || { color: '#1F6C86' }}>Painel Financeiro</h2>
+    <div className="controle-financeiro-container" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflowX: 'hidden' }}>
+      {/* Mesmo padrão de tópicos expansíveis da aba Relatórios (Renato,
+          2026-12-18): Resumo aberto; demais tópicos retraídos. Modais
+          ficam fora dos tópicos para nunca abrirem escondidos. */}
+      <TopicoExpansivel
+        titulo="Resumo do mês"
+        icone="💰"
+        descricao="Recebido, despesas, salários e saldo do período"
+        inicialmenteAberto
+      >
       {carregandoListas && (
         <p style={{ margin: '0 0 12px', fontSize: 14, color: '#607d8b' }} role="status">
           Carregando tabelas, filtros e vínculos…
@@ -420,20 +429,15 @@ function ControleFinanceiro({ user, onDataChange }) {
         </div>
       </div>
 
+      </TopicoExpansivel>
+
       {user?.tipo === 'gerente' && (
-        <div
-          style={{
-            marginBottom: 24,
-            padding: 16,
-            background: '#e3f2fd',
-            borderRadius: 8,
-            border: '1px solid #90caf9',
-            maxWidth: 480,
-          }}
+        <TopicoExpansivel
+          titulo="Aumento de mensalidade"
+          icone="📈"
+          descricao="Somar um valor à mensalidade de todos os alunos ativos"
         >
-          <h3 style={{ color: '#1F6C86', marginTop: 0, marginBottom: 8, fontSize: '1.1rem' }}>
-            Aumento de mensalidade (todos os alunos ativos)
-          </h3>
+        <div style={{ maxWidth: 560 }}>
           <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
             O valor será <strong>somado</strong> ao valor de mensalidade no cadastro de cada aluno ativo que já tem valor
             (ex.: R$ 150,00 + R$ 10,00 = R$ 160,00). <strong>Só mensalidades com vencimento futuro</strong> passam a esse
@@ -500,9 +504,14 @@ function ControleFinanceiro({ user, onDataChange }) {
             </button>
           </div>
         </div>
+        </TopicoExpansivel>
       )}
 
-      <h3 style={{ color: '#1F6C86', marginTop: 32 }}>Mensalidades</h3>
+      <TopicoExpansivel
+        titulo="Mensalidades"
+        icone="🧾"
+        descricao="Buscar, filtrar e dar baixa nas mensalidades do mês"
+      >
       <div className="controle-financeiro-busca" style={{ marginBottom: 12, display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
         <input
           type="text"
@@ -613,7 +622,13 @@ function ControleFinanceiro({ user, onDataChange }) {
         </div>
       )}
 
-      <h3 style={{ color: '#1F6C86', marginTop: 32 }}>Despesas</h3>
+      </TopicoExpansivel>
+
+      <TopicoExpansivel
+        titulo="Despesas"
+        icone="💸"
+        descricao="Despesas registradas no período"
+      >
       <button
         style={{ marginBottom: 12, background: '#1F6C86', color: '#fff', border: 'none', borderRadius: 4, padding: '8px 16px', cursor: 'pointer' }}
         onClick={handleNovaDespesa}
@@ -653,7 +668,13 @@ function ControleFinanceiro({ user, onDataChange }) {
         </table>
       </div>
 
-      <h3 style={{ color: '#1F6C86', marginTop: 32 }}>Salários</h3>
+      </TopicoExpansivel>
+
+      <TopicoExpansivel
+        titulo="Salários"
+        icone="👩‍🏫"
+        descricao="Salários dos professores no período"
+      >
       <div style={{ overflowX: 'auto', marginBottom: 24 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 500 }}>
           <thead>
@@ -713,6 +734,8 @@ function ControleFinanceiro({ user, onDataChange }) {
           </tbody>
         </table>
       </div>
+
+      </TopicoExpansivel>
 
       {/* Modal para criar/editar despesa */}
       {showDespesaModal && (

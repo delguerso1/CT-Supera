@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 
 function formatarDiaCurto(nome) {
   if (!nome) return '';
@@ -155,8 +156,13 @@ function CadastroCentroTreinamento({ styles, onAbrirTurmas }) {
   };
 
   return (
-    <div style={styles.card}>
-      <h2 style={styles.cardTitle}>Centros de Treinamento</h2>
+    <div>
+      <TopicoExpansivel
+        titulo="Centros cadastrados"
+        icone="🏢"
+        descricao="Clique num centro para abrir as turmas dele"
+        inicialmenteAberto
+      >
 
       {/* Botão para cadastrar novo centro */}
       {!showForm && (
@@ -279,6 +285,8 @@ function CadastroCentroTreinamento({ styles, onAbrirTurmas }) {
       </div>
 
       {/* Modal de cadastro/edição */}
+      </TopicoExpansivel>
+
       {showForm && (
         <div
           style={{

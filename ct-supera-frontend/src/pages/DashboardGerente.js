@@ -809,6 +809,12 @@ function DashboardGerente({ user }) {
         Dashboard
       </h2>
       
+      <TopicoExpansivel
+        titulo="Indicadores"
+        icone="📊"
+        descricao="Alunos, professores, mensalidades e pré-cadastros"
+        inicialmenteAberto
+      >
       <div className="gerente-stats" style={styles.statsGrid}>
         <div style={styles.statCard}>
           <div style={styles.statTitle}>Alunos</div>
@@ -1102,6 +1108,8 @@ function DashboardGerente({ user }) {
         </div>
       </div>
 
+      </TopicoExpansivel>
+
       {/* Precisa de atenção + Ocupação das turmas ficam no Dashboard;
           a Receita Mensal fica na aba Relatórios (renderRelatorios). */}
       <PainelGerenteIndicadores
@@ -1117,11 +1125,12 @@ function DashboardGerente({ user }) {
         }}
       />
 
-      <div style={styles.contentArea}>
-        <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
-          <span>📈</span>
-          Atividades Recentes
-        </h3>
+      <TopicoExpansivel
+        titulo="Atividades Recentes"
+        icone="📈"
+        descricao="Últimas movimentações registradas no sistema"
+      >
+      <div>
         
         {recentActivities.length === 0 ? (
           <p style={styles.noData}>Nenhuma atividade recente.</p>
@@ -1145,6 +1154,7 @@ function DashboardGerente({ user }) {
           </div>
         )}
       </div>
+      </TopicoExpansivel>
     </div>
   );
 
@@ -1155,25 +1165,13 @@ function DashboardGerente({ user }) {
         Meu Perfil
       </h2>
       
-      {/* Seção de Foto */}
-      <div style={{
-        backgroundColor: '#f2f7f8',
-        padding: '24px',
-        borderRadius: '16px',
-        marginBottom: '30px',
-        border: '1px solid #dce6e9'
-      }}>
-        <h3 style={{
-          fontSize: '18px',
-          color: '#1a7591',
-          marginBottom: '20px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
-          <span>📷</span>
-          Foto de Perfil
-        </h3>
+      <TopicoExpansivel
+        titulo="Foto de Perfil"
+        icone="📷"
+        descricao="Foto exibida no painel do gerente"
+        inicialmenteAberto
+      >
+      <div>
         
         <div className="photo-upload-container" style={{
           display: 'flex',
@@ -1320,7 +1318,14 @@ function DashboardGerente({ user }) {
           </p>
         </div>
       </div>
-      
+      </TopicoExpansivel>
+
+      <TopicoExpansivel
+        titulo="Dados pessoais"
+        icone="👤"
+        descricao="Nome, contato e endereço do gerente"
+        inicialmenteAberto
+      >
       {editMode ? (
         <form onSubmit={handleSave} style={styles.form}>
           <div style={styles.formGroup}>
@@ -1438,6 +1443,7 @@ function DashboardGerente({ user }) {
           </div>
         </div>
       )}
+      </TopicoExpansivel>
     </div>
   );
 

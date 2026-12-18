@@ -114,3 +114,27 @@ test('Receita Mensal aparece só na aba Relatórios', async () => {
   fireEvent.click(cabecalho);
   expect(screen.getByText('dez/26')).toBeVisible();
 });
+
+test('Dashboard e Meu Perfil em tópicos expansíveis no padrão de Relatórios', async () => {
+  render(<DashboardGerente user={{ tipo: 'gerente', first_name: 'Carlos' }} />);
+  expect(await screen.findByText('Precisa de atenção')).toBeInTheDocument();
+
+  // Indicadores e Precisa de atenção abertos; Ocupação e Atividades retraídos.
+  expect(screen.getByRole('button', { name: /Indicadores/ })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: /Precisa de atenção/ })).toHaveAttribute('aria-expanded', 'true');
+  const ocupacao = screen.getByRole('button', { name: /Ocupação das turmas/ });
+  expect(ocupacao).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByText('Nenhuma turma com alunos cadastrados.')).not.toBeVisible();
+  fireEvent.click(ocupacao);
+  expect(screen.getByText('Nenhuma turma com alunos cadastrados.')).toBeVisible();
+  expect(screen.getByRole('button', { name: /Atividades Recentes/ })).toHaveAttribute('aria-expanded', 'false');
+
+  // Meu Perfil: Foto e Dados pessoais como tópicos, ambos abertos.
+  fireEvent.click(screen.getByText('Meu Perfil'));
+  expect(await screen.findByRole('button', { name: /Foto de Perfil/ })).toHaveAttribute('aria-expanded', 'true');
+  const dados = screen.getByRole('button', { name: /Dados pessoais/ });
+  expect(dados).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Editar Perfil')).toBeVisible();
+  fireEvent.click(dados);
+  expect(screen.getByText('Editar Perfil')).not.toBeVisible();
+});

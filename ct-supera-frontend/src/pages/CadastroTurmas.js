@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 
 function formatarDiaCurto(nome) {
   if (!nome) return '';
@@ -319,7 +320,7 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
     .sort((a, b) => nomeAlunoCompleto(a).localeCompare(nomeAlunoCompleto(b), 'pt-BR'));
 
   return (
-    <div style={styles.card}>
+    <div>
       <div
         style={{
           display: 'flex',
@@ -395,6 +396,12 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
         )}
       </div>
 
+      <TopicoExpansivel
+        titulo="Turmas do centro"
+        icone="🏐"
+        descricao="Dias, horários, capacidade, professores e alunos"
+        inicialmenteAberto
+      >
       <div style={{ overflowX: 'auto', marginBottom: 24 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', minWidth: 720 }}>
           <thead>
@@ -515,7 +522,15 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
         </table>
       </div>
 
+      </TopicoExpansivel>
+
       {showForm && (
+        <TopicoExpansivel
+          titulo={editId ? 'Editar turma' : 'Nova turma'}
+          icone="✏️"
+          descricao="Dados da turma"
+          inicialmenteAberto
+        >
         <form
           style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 24 }}
           onSubmit={handleSubmit}
@@ -721,6 +736,7 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
             </button>
           </div>
         </form>
+        </TopicoExpansivel>
       )}
 
       {showGerenciarAlunos && (
