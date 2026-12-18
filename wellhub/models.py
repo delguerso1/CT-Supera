@@ -170,6 +170,71 @@ class WellhubBooking(models.Model):
         return f"Booking {self.wellhub_booking_id} ({self.status})"
 
 
+class WellhubCheckinAvulso(models.Model):
+    """Check-in presencial Wellhub validado sem reserva de slot vinculada.
+
+    Criado quando o aluno faz check-in no app sem reservar a aula. Sem este
+    registro ele ficava invisível para professor e gerente. ``turma``/``slot``
+    só são preenchidos quando a inferência por horário é inequívoca; fora da
+    janela, o registro fica apenas no centro/dia.
+    """
+
+    cadastro = models.ForeignKey(
+        CadastroWellhub,
+        on_delete=models.CASCADE,
+        related_name="checkins_avulsos",
+    )
+    ct = models.ForeignKey(
+        "ct.CentroDeTreinamento",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wellhub_checkins_avulsos",
+    )
+    turma = models.ForeignKey(
+        "turmas.Turma",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wellhub_checkins_avulsos",
+        help_text="Turma inferida pela janela de horário (só quando inequívoca).",
+    )
+    slot = models.ForeignKey(
+        WellhubSlot,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="checkins_avulsos",
+    )
+    data = models.DateField(db_index=True)
+    checkin_em = models.DateTimeField()
+    wellhub_user_id = models.CharField(max_length=128, blank=True, default="", db_index=True)
+    gym_id = models.PositiveIntegerField(null=True, blank=True)
+    chave_idempotencia = models.CharField(max_length=255, unique=True)
+    evento = models.OneToOneField(
+        "WellhubWebhookEvent",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="checkin_avulso",
+    )
+    validate_response = models.JSONField(default=dict, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Check-in Wellhub sem reserva"
+        verbose_name_plural = "Check-ins Wellhub sem reserva"
+        ordering = ["-checkin_em"]
+        indexes = [
+            models.Index(fields=["data", "ct"]),
+            models.Index(fields=["data", "turma"]),
+        ]
+
+    def __str__(self):
+        return f"Check-in avulso {self.cadastro_id} {self.data}"
+
+
 class WellhubWebhookEvent(models.Model):
     """Auditoria e idempotência de webhooks Wellhub."""
 

@@ -1,0 +1,296 @@
+"""Check-in Wellhub com/sem reserva, already-validated e backfill."""
+
+from datetime import datetime, time, timedelta
+from io import StringIO
+from unittest.mock import MagicMock, patch
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from ct.models import CentroDeTreinamento
+from turmas.models import DiaSemana, Turma
+from usuarios.models import Usuario
+from wellhub.client import WellhubAPIError
+from wellhub.models import (
+    CadastroWellhub,
+    WellhubBooking,
+    WellhubCheckinAvulso,
+    WellhubGymConfig,
+    WellhubSlot,
+    WellhubTurmaConfig,
+    WellhubWebhookEvent,
+)
+from wellhub.services.checkins import handle_checkin_occurred
+
+
+def _payload(user_id, *, booking_number=None, nome="Ana Silva", timestamp=None):
+    event_data = {
+        "gym_id": 438,
+        "user": {"unique_token": user_id, "name": nome, "email": f"{user_id}@test.com"},
+        "gym": {"id": 438},
+        "location": {},
+    }
+    if booking_number:
+        event_data["booking"] = {"booking_number": booking_number}
+    if timestamp:
+        event_data["timestamp"] = timestamp
+    return {"event_type": "checkin", "event_data": event_data}
+
+
+@override_settings(WELLHUB_API_KEY="test-key", WELLHUB_GYM_ID=438)
+class WellhubCheckinAvulsoTests(TestCase):
+    def setUp(self):
+        self.ct = CentroDeTreinamento.objects.create(nome="Praia de Itaipuaçu")
+        WellhubGymConfig.objects.create(ct=self.ct, gym_id=438, ativo=True)
+        sex, _ = DiaSemana.objects.get_or_create(nome="Sexta-feira")
+        self.turma7 = Turma.objects.create(
+            ct=self.ct, horario=time(7, 0), capacidade_maxima=20, ativo=True
+        )
+        self.turma8 = Turma.objects.create(
+            ct=self.ct, horario=time(8, 0), capacidade_maxima=20, ativo=True
+        )
+        for turma in (self.turma7, self.turma8):
+            turma.dias_semana.set([sex])
+            WellhubTurmaConfig.objects.create(
+                turma=turma,
+                wellhub_class_id=f"class-{turma.horario.hour}",
+                publicar_wellhub=True,
+            )
+        self.hoje = timezone.localdate()
+        self.tz = timezone.get_current_timezone()
+        self.slot7 = self._slot(self.turma7)
+        self.slot8 = self._slot(self.turma8)
+        self.cadastro = CadastroWellhub.objects.create(
+            wellhub_user_id="1001", first_name="Ana", last_name="Silva"
+        )
+        self.booking = WellhubBooking.objects.create(
+            wellhub_booking_id="BK-1",
+            slot=self.slot7,
+            cadastro=self.cadastro,
+            status="confirmed",
+        )
+
+    def _slot(self, turma):
+        occur = timezone.make_aware(datetime.combine(self.hoje, turma.horario), self.tz)
+        return WellhubSlot.objects.create(
+            turma=turma,
+            data_aula=self.hoje,
+            occur_date=occur,
+            wellhub_slot_id=f"slot-{turma.id}-{self.hoje}",
+            total_capacity=5,
+            opens_at=occur - timedelta(days=2),
+            closes_at=occur - timedelta(minutes=10),
+        )
+
+    def _em(self, hora, minuto=0):
+        return timezone.make_aware(
+            datetime.combine(self.hoje, time(hora, minuto)), self.tz
+        )
+
+    def _mock_client(self, mock_cls, side_effect=None):
+        client = MagicMock()
+        client.configured = True
+        client.gym_id = 438
+        if side_effect is not None:
+            client.validate_access.side_effect = side_effect
+        else:
+            client.validate_access.return_value = {"results": {"user": {}}}
+        mock_cls.return_value = client
+        return client
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_par_checkin_e_booking_occurred_vincula_uma_vez(self, mock_cls):
+        # 1º evento: checkin puro (sem booking_number) valida e vincula pelo token.
+        self._mock_client(mock_cls)
+        acao, _ = handle_checkin_occurred(
+            _payload("1001"), occurred_at=self._em(7, 4)
+        )
+        self.assertEqual(acao, "linked_booking")
+        self.booking.refresh_from_db()
+        self.assertTrue(self.booking.checkin_validado)
+
+        # 2º evento: checkin-booking-occurred revalida e recebe already validated.
+        self._mock_client(
+            mock_cls,
+            side_effect=WellhubAPIError(
+                "Wellhub API POST /access/v1/validate → HTTP 400",
+                status_code=400,
+                body={"errors": [{"message": "Check-In already validated"}]},
+            ),
+        )
+        acao, _ = handle_checkin_occurred(
+            _payload("1001", booking_number="BK-1"), occurred_at=self._em(7, 4)
+        )
+        self.assertEqual(acao, "already_linked")
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 0)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_already_validated_isolado_vincula_reserva(self, mock_cls):
+        self._mock_client(
+            mock_cls,
+            side_effect=WellhubAPIError(
+                "HTTP 400",
+                status_code=400,
+                body="Check-In already validated",
+            ),
+        )
+        acao, _ = handle_checkin_occurred(
+            _payload("1001", booking_number="BK-1"), occurred_at=self._em(7, 5)
+        )
+        self.assertEqual(acao, "linked_booking")
+        self.booking.refresh_from_db()
+        self.assertTrue(self.booking.checkin_validado)
+        self.assertEqual(
+            self.booking.checkin_validate_response, {"already_validated": True}
+        )
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_checkin_sem_reserva_cria_avulso_com_turma_inferida(self, mock_cls):
+        self._mock_client(mock_cls)
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"), occurred_at=self._em(8, 7)
+        )
+        self.assertEqual(acao, "avulso_criado")
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertEqual(avulso.turma, self.turma8)
+        self.assertEqual(avulso.slot, self.slot8)
+        self.assertEqual(avulso.ct, self.ct)
+        self.assertEqual(avulso.data, self.hoje)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_checkin_fora_da_janela_sem_turma_inferida(self, mock_cls):
+        self._mock_client(mock_cls)
+        acao, _ = handle_checkin_occurred(
+            _payload("3003", nome="Caio Lima"), occurred_at=self._em(9, 5)
+        )
+        self.assertEqual(acao, "avulso_criado")
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertIsNone(avulso.turma)
+        self.assertIsNone(avulso.slot)
+        self.assertEqual(avulso.ct, self.ct)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_duplicidade_nao_duplica_avulso(self, mock_cls):
+        self._mock_client(mock_cls)
+        handle_checkin_occurred(_payload("2002", nome="Bia Souza"), occurred_at=self._em(8, 7))
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"), occurred_at=self._em(8, 7)
+        )
+        self.assertEqual(acao, "avulso_existente")
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+
+    @override_settings(ALLOWED_HOSTS=["testserver"], SECURE_SSL_REDIRECT=False)
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_avulso_visivel_professor_gerente_e_nao_aluno(self, mock_cls):
+        self._mock_client(mock_cls)
+        handle_checkin_occurred(_payload("2002", nome="Bia Souza"), occurred_at=self._em(8, 7))
+        professor = Usuario.objects.create_user(
+            username="prof_avulso", password="x", tipo="professor",
+            first_name="Prof", email="prof@test.com", cpf="11111111111",
+        )
+        gerente = Usuario.objects.create_user(
+            username="ger_avulso", password="x", tipo="gerente",
+            first_name="Ger", email="ger@test.com", cpf="33333333333",
+        )
+        aluno = Usuario.objects.create_user(
+            username="alu_avulso", password="x", tipo="aluno",
+            first_name="Alu", email="alu@test.com", cpf="22222222222", ativo=True,
+        )
+        client = APIClient()
+
+        client.force_authenticate(user=professor)
+        resp = client.get(f"/api/wellhub/checkins-avulsos/?ct_id={self.ct.id}")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data), 1)
+        self.assertEqual(resp.data[0]["cadastro_nome"], "Bia Souza")
+        self.assertEqual(resp.data[0]["turma"], self.turma8.id)
+
+        # Lista de presença da turma inferida inclui o avulso confirmado.
+        resp = client.get(f"/api/funcionarios/verificar-checkin/{self.turma8.id}/")
+        self.assertEqual(resp.status_code, 200)
+        avulsos = [a for a in resp.data["alunos"] if a["tipo"] == "wellhub_avulso"]
+        self.assertEqual(len(avulsos), 1)
+        self.assertTrue(avulsos[0]["checkin_realizado"])
+        self.assertTrue(avulsos[0]["sem_reserva"])
+
+        # Gerente: cadastro aparece no filtro do mês/semana só pelo avulso.
+        client.force_authenticate(user=gerente)
+        mes = self.hoje.strftime("%Y-%m")
+        resp = client.get(f"/api/wellhub/cadastros/?mes={mes}")
+        self.assertEqual(resp.status_code, 200)
+        nomes = [c["nome_completo"] for c in resp.data]
+        self.assertIn("Bia Souza", nomes)
+        bia = next(c for c in resp.data if c["nome_completo"] == "Bia Souza")
+        self.assertEqual(len(bia["checkins_avulsos"]), 1)
+        self.assertIsNotNone(bia["ultimo_checkin_avulso"])
+
+        client.force_authenticate(user=aluno)
+        resp = client.get("/api/wellhub/checkins-avulsos/")
+        self.assertEqual(resp.status_code, 403)
+
+    def _evento(self, event_id, payload, *, processed, error="", quando=None):
+        evento = WellhubWebhookEvent.objects.create(
+            event_id=event_id,
+            event_type="checkin-booking-occurred" if "booking" in str(payload) else "checkin",
+            payload=payload,
+            processed=processed,
+            error_message=error,
+        )
+        if quando is not None:
+            WellhubWebhookEvent.objects.filter(pk=evento.pk).update(criado_em=quando)
+            evento.refresh_from_db()
+        return evento
+
+    def test_backfill_dry_run_e_apply_idempotente(self):
+        # Reserva com already-validated não processado + avulso processado +
+        # evento com erro real (404) que deve ser pulado.
+        self._evento(
+            "evt-booking",
+            _payload("1001", booking_number="BK-1"),
+            processed=False,
+            error="HTTP 400 Check-In already validated",
+            quando=self._em(7, 4),
+        )
+        self._evento(
+            "evt-avulso",
+            _payload("2002", nome="Bia Souza"),
+            processed=True,
+            quando=self._em(8, 7),
+        )
+        self._evento(
+            "evt-erro",
+            _payload("4004", nome="Duda Reis"),
+            processed=False,
+            error="HTTP 404 Check-In not found",
+            quando=self._em(8, 10),
+        )
+
+        saida = StringIO()
+        call_command("recuperar_checkins_wellhub", stdout=saida)
+        texto = saida.getvalue()
+        self.assertIn("DRY-RUN", texto)
+        self.assertIn("Reservas vinculadas agora: 1", texto)
+        self.assertIn("Avulsos criados: 1", texto)
+        self.assertIn("Pulados (sem validação comprovada): 1", texto)
+        # Dry-run não grava nada.
+        self.booking.refresh_from_db()
+        self.assertFalse(self.booking.checkin_validado)
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 0)
+
+        saida = StringIO()
+        call_command("recuperar_checkins_wellhub", "--apply", stdout=saida)
+        self.booking.refresh_from_db()
+        self.assertTrue(self.booking.checkin_validado)
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+        self.assertTrue(
+            WellhubWebhookEvent.objects.get(event_id="evt-booking").processed
+        )
+
+        # Segunda aplicação: idempotente, sem duplicar.
+        saida = StringIO()
+        call_command("recuperar_checkins_wellhub", "--apply", stdout=saida)
+        texto = saida.getvalue()
+        self.assertIn("Avulsos criados: 0", texto)
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
