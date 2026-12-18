@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import api, { mediaProfileBackgroundImageUrl } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import { NAVBAR_HEIGHT_CSS } from '../constants/layout';
+import TopicoExpansivel from '../components/TopicoExpansivel';
+// Nova UI somente do professor: CSS escopado em .professor-ui (raiz deste
+// dashboard), mesmo padrão aprovado no gerente. Aluno não recebe a classe.
+import './DashboardProfessor.css';
 import {
   apiDateToInputDate,
   formatApiDateDisplay,
@@ -31,14 +35,17 @@ const styles = {
   container: {
     display: 'flex',
     minHeight: '100vh',
-    backgroundColor: '#f5f7fa'
+    backgroundColor: '#eef3f4',
+    color: '#12262e'
   },
   sidebar: {
-    width: '280px',
-    backgroundColor: '#1F6C86',
-    color: 'white',
-    padding: '20px',
-    boxShadow: '2px 0 10px rgba(0,0,0,0.1)',
+    width: '248px',
+    backgroundColor: '#ffffff',
+    color: '#12262e',
+    padding: '22px 16px 18px',
+    borderRight: '1px solid #dce6e9',
+    display: 'flex',
+    flexDirection: 'column',
     position: 'fixed',
     top: NAVBAR_HEIGHT_CSS,
     left: 0,
@@ -48,128 +55,220 @@ const styles = {
   },
   mainContent: {
     flex: 1,
-    marginLeft: '280px',
-    padding: '20px'
+    minWidth: 0,
+    marginLeft: '248px',
+    padding: '26px',
+    backgroundColor: '#eef3f4'
+  },
+  brand: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '11px',
+    padding: '2px 8px 18px',
+    borderBottom: '1px solid #dce6e9',
+    marginBottom: '12px'
+  },
+  brandName: {
+    fontWeight: 800,
+    fontSize: '17px',
+    color: '#12262e',
+    lineHeight: 1.05,
+    letterSpacing: '0.02em'
+  },
+  brandSub: {
+    fontSize: '11px',
+    color: '#5d747d',
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    marginTop: '3px',
+    fontWeight: 600
+  },
+  navLabel: {
+    fontSize: '11px',
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    color: '#5d747d',
+    padding: '6px 10px 4px',
+    fontWeight: 700
+  },
+  pageHead: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: '8px 20px',
+    marginBottom: '18px',
+    backgroundColor: '#ffffff',
+    color: '#12262e',
+    border: '1px solid #dce6e9',
+    borderRadius: '20px',
+    padding: '22px 26px',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)'
+  },
+  pageHeadTitle: {
+    fontSize: '30px',
+    margin: 0,
+    fontWeight: 800,
+    color: '#12262e',
+    lineHeight: 1.15
+  },
+  pageHeadSub: {
+    margin: '5px 0 0',
+    color: '#47616b',
+    fontSize: '15px'
+  },
+  headDate: {
+    marginLeft: 'auto',
+    textAlign: 'right',
+    color: '#47616b',
+    fontSize: '14px',
+    textTransform: 'capitalize'
   },
   profileSection: {
-    textAlign: 'center',
-    paddingBottom: '20px',
-    borderBottom: '1px solid rgba(255,255,255,0.2)',
-    marginBottom: '20px'
+    marginTop: 'auto',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '11px',
+    padding: '12px',
+    backgroundColor: '#f2f7f8',
+    border: '1px solid #dce6e9',
+    borderRadius: '14px'
   },
   profilePhoto: {
-    width: '100px',
-    height: '100px',
+    width: '42px',
+    height: '42px',
+    flexShrink: 0,
     borderRadius: '50%',
-    backgroundColor: '#fff',
+    backgroundColor: '#E0CC98',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    margin: '0 auto 15px',
-    fontSize: '40px',
-    color: '#1F6C86',
-    border: '3px solid rgba(255,255,255,0.3)',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease'
+    fontSize: '15px',
+    fontWeight: 700,
+    color: '#3D3419'
   },
   profileName: {
-    fontSize: '18px',
-    fontWeight: 'bold',
-    marginBottom: '5px'
+    fontSize: '15px',
+    fontWeight: 700,
+    color: '#12262e',
+    lineHeight: 1.2
   },
   profileStatus: {
-    fontSize: '14px',
-    opacity: 0.8
+    fontSize: '13px',
+    color: '#4c6670',
+    marginTop: '3px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px'
   },
   menuItem: {
     display: 'flex',
     alignItems: 'center',
-    padding: '12px 16px',
-    marginBottom: '8px',
-    borderRadius: '8px',
+    padding: '11px 12px',
+    marginBottom: '2px',
+    borderRadius: '11px',
     cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    fontSize: '16px'
+    transition: 'background-color 0.15s ease, color 0.15s ease',
+    fontSize: '15px',
+    fontWeight: 500,
+    color: '#33525e'
   },
   activeMenuItem: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    fontWeight: 'bold'
+    backgroundColor: '#1a7591',
+    color: '#ffffff',
+    fontWeight: 700
   },
   menuIcon: {
     marginRight: '12px',
-    fontSize: '20px'
+    fontSize: '20px',
+    flexShrink: 0,
+    lineHeight: 1
+  },
+  menuItemLabel: {
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    lineHeight: 1.25
   },
   contentArea: {
     backgroundColor: 'white',
-    borderRadius: '12px',
-    padding: '30px',
-    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+    border: '1px solid #dce6e9',
+    borderRadius: '20px',
+    padding: '26px',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)',
     marginBottom: '20px'
   },
   contentTitle: {
-    fontSize: '24px',
-    color: '#1F6C86',
-    marginBottom: '30px',
+    fontSize: '20px',
+    fontWeight: 800,
+    color: '#12262e',
+    marginBottom: '20px',
     display: 'flex',
     alignItems: 'center',
     gap: '10px'
   },
   statsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-    gap: '20px',
-    marginBottom: '30px'
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gap: '16px'
   },
   statCard: {
     backgroundColor: 'white',
     padding: '20px',
-    borderRadius: '12px',
-    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    border: '1px solid #e0e0e0'
+    borderRadius: '16px',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05)',
+    border: '1px solid #dce6e9'
   },
   statTitle: {
-    fontSize: '14px',
-    color: '#666',
+    fontSize: '12px',
+    color: '#5d747d',
     marginBottom: '8px',
     textTransform: 'uppercase',
-    fontWeight: '500'
+    letterSpacing: '0.04em',
+    fontWeight: '600'
   },
   statValue: {
     fontSize: '28px',
     fontWeight: 'bold',
-    color: '#1F6C86',
+    color: '#1a7591',
     marginBottom: '4px'
   },
   statSubtitle: {
     fontSize: '12px',
-    color: '#999'
+    color: '#5d747d'
   },
   form: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
     gap: '20px'
   },
   formGroup: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px'
+    gap: '8px',
+    minWidth: 0
   },
   label: {
     fontSize: '14px',
-    color: '#666',
+    color: '#47616b',
     fontWeight: '500'
   },
   input: {
     padding: '12px',
-    border: '1px solid #ddd',
-    borderRadius: '8px',
+    border: '1.5px solid #dce6e9',
+    borderRadius: '11px',
+    backgroundColor: '#fbfdfe',
+    color: '#12262e',
     fontSize: '16px',
-    transition: 'border-color 0.3s ease'
+    transition: 'border-color 0.3s ease',
+    overflowWrap: 'anywhere'
   },
   textarea: {
     padding: '12px',
-    border: '1px solid #ddd',
-    borderRadius: '8px',
+    border: '1.5px solid #dce6e9',
+    borderRadius: '11px',
+    backgroundColor: '#fbfdfe',
     fontSize: '16px',
     resize: 'vertical',
     minHeight: '100px'
@@ -178,47 +277,47 @@ const styles = {
     display: 'flex',
     gap: '12px',
     marginTop: '20px',
-    flexWrap: 'nowrap',
-    overflowX: 'auto'
+    flexWrap: 'wrap'
   },
   primaryButton: {
-    backgroundColor: '#1F6C86',
+    backgroundColor: '#1a7591',
     color: 'white',
     border: 'none',
-    borderRadius: '8px',
-    padding: '8px 16px',
+    borderRadius: '11px',
+    padding: '10px 18px',
     fontSize: '14px',
     fontWeight: 'bold',
     cursor: 'pointer',
     transition: 'all 0.3s ease'
   },
   secondaryButton: {
-    backgroundColor: '#f5f5f5',
-    color: '#666',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '8px 16px',
+    backgroundColor: '#f2f7f8',
+    color: '#33525e',
+    border: '1px solid #dce6e9',
+    borderRadius: '11px',
+    padding: '10px 18px',
     fontSize: '14px',
     cursor: 'pointer',
     transition: 'all 0.3s ease'
   },
   table: {
     width: '100%',
+    minWidth: '640px',
     borderCollapse: 'collapse',
-    marginTop: '20px'
+    marginTop: '4px'
   },
   th: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#e3eff3',
     padding: '12px',
     textAlign: 'left',
     fontWeight: '600',
-    color: '#666',
-    borderBottom: '2px solid #e0e0e0'
+    color: '#0f556e',
+    borderBottom: '1px solid #dce6e9'
   },
   td: {
     padding: '12px',
-    borderBottom: '1px solid #e0e0e0',
-    color: '#333'
+    borderBottom: '1px solid #e7eef0',
+    color: '#12262e'
   },
   statusBadge: {
     padding: '4px 12px',
@@ -238,20 +337,20 @@ const styles = {
     backgroundColor: '#ffebee',
     color: '#c62828',
     padding: '16px',
-    borderRadius: '8px',
+    borderRadius: '12px',
     marginBottom: '20px'
   },
   success: {
     backgroundColor: '#e8f5e9',
     color: '#2e7d32',
     padding: '16px',
-    borderRadius: '8px',
+    borderRadius: '12px',
     marginBottom: '20px'
   },
   noData: {
     textAlign: 'center',
-    color: '#666',
-    padding: '40px',
+    color: '#5d747d',
+    padding: '32px 16px',
     fontSize: '16px'
   },
   modal: {
@@ -260,62 +359,77 @@ const styles = {
     left: 0,
     right: 0,
     bottom: 0,
-    background: 'rgba(0,0,0,0.5)',
+    background: 'rgba(8,47,62,0.5)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1000
+    zIndex: 1000,
+    padding: '12px'
   },
   modalContent: {
     background: '#fff',
-    padding: '30px',
-    borderRadius: '12px',
-    width: '90%',
+    color: '#12262e',
+    padding: '26px',
+    borderRadius: '20px',
+    width: '100%',
     maxWidth: '600px',
     maxHeight: '90vh',
     overflow: 'auto'
   },
   modalTitle: {
     fontSize: '20px',
-    color: '#1F6C86',
-    marginBottom: '20px'
+    fontWeight: 800,
+    color: '#12262e',
+    marginBottom: '16px'
   },
   checkboxContainer: {
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
     padding: '12px',
-    border: '1px solid #e0e0e0',
-    borderRadius: '8px',
+    border: '1px solid #dce6e9',
+    borderRadius: '12px',
     marginBottom: '8px'
   },
   checkbox: {
     width: '18px',
-    height: '18px'
+    height: '18px',
+    flexShrink: 0
   },
   checkboxLabel: {
     flex: 1,
+    minWidth: 0,
     fontSize: '16px'
   },
   actionButton: {
-    backgroundColor: '#1976d2',
+    backgroundColor: '#1a7591',
     color: 'white',
     border: 'none',
-    borderRadius: '6px',
-    padding: '6px 12px',
-    fontSize: '12px',
+    borderRadius: '11px',
+    padding: '8px 14px',
+    fontSize: '13px',
+    fontWeight: 600,
     cursor: 'pointer',
-    transition: 'background-color 0.3s ease'
+    transition: 'background-color 0.3s ease',
+    whiteSpace: 'nowrap'
   },
   cancelButton: {
-    backgroundColor: '#f5f5f5',
-    color: '#666',
-    border: 'none',
-    borderRadius: '6px',
+    backgroundColor: '#f2f7f8',
+    color: '#33525e',
+    border: '1px solid #dce6e9',
+    borderRadius: '11px',
     padding: '8px 16px',
     fontSize: '14px',
     cursor: 'pointer',
     transition: 'background-color 0.3s ease'
+  },
+  centroCard: {
+    padding: '20px',
+    border: '1px solid #dce6e9',
+    backgroundColor: '#fbfdfe',
+    borderRadius: '14px',
+    cursor: 'pointer',
+    transition: 'all 0.3s ease'
   }
 };
 
@@ -657,12 +771,13 @@ function DashboardProfessor({ user }) {
 
   const renderDashboard = () => (
     <div>
-      <h2 style={styles.contentTitle}>
-        <span>📊</span>
-        Dashboard
-      </h2>
-      
-      <div style={styles.statsGrid}>
+      <TopicoExpansivel
+        titulo="Indicadores"
+        icone="📊"
+        descricao="Suas turmas, centros e alunos em números."
+        inicialmenteAberto
+      >
+      <div className="professor-stats" style={styles.statsGrid}>
         <div style={styles.statCard}>
           <div style={styles.statTitle}>Status do Professor</div>
           <div style={styles.statValue}>
@@ -696,34 +811,27 @@ function DashboardProfessor({ user }) {
           <div style={styles.statSubtitle}>Alunos em todas as turmas</div>
         </div>
       </div>
+      </TopicoExpansivel>
 
-      <div style={styles.contentArea}>
-        <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
-          <span>🏢</span>
-          Centros de Treinamento
-        </h3>
-        
+      <TopicoExpansivel
+        titulo="Centros de Treinamento"
+        icone="🏢"
+        descricao="Escolha um centro para ver suas turmas e registrar presença."
+        inicialmenteAberto
+      >
+
         {centros.length === 0 ? (
           <p style={styles.noData}>Nenhum centro encontrado.</p>
         ) : (
           <div style={{ display: 'grid', gap: '16px' }}>
             {centros.map(ct => (
-              <div key={ct.id} style={{
-                padding: '20px',
-                border: '1px solid #e0e0e0',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                ':hover': {
-                  backgroundColor: '#f5f5f5'
-                }
-              }}
+              <div key={ct.id} style={styles.centroCard}
                 onClick={() => {
                   setCtSelecionado(ct);
                   setActiveSection('turmas');
                 }}
               >
-                <h4 style={{ margin: '0 0 8px 0', color: '#1F6C86' }}>{ct.nome}</h4>
+                <h4 style={{ margin: '0 0 8px 0', color: '#1a7591' }}>{ct.nome}</h4>
                 <p style={{ margin: 0, color: '#666' }}>
                   Clique para ver as turmas deste centro
                 </p>
@@ -731,37 +839,19 @@ function DashboardProfessor({ user }) {
             ))}
           </div>
         )}
-      </div>
+      </TopicoExpansivel>
     </div>
   );
 
   const renderMeuPerfil = () => (
     <div>
-      <h2 style={styles.contentTitle}>
-        <span>👤</span>
-        Meu Perfil
-      </h2>
-      
-      {/* Seção de Foto */}
-      <div style={{
-        backgroundColor: '#f8f9fa',
-        padding: '24px',
-        borderRadius: '12px',
-        marginBottom: '30px',
-        border: '1px solid #e0e0e0'
-      }}>
-        <h3 style={{
-          fontSize: '18px',
-          color: '#1F6C86',
-          marginBottom: '20px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
-          <span>📷</span>
-          Foto de Perfil
-        </h3>
-        
+      <TopicoExpansivel
+        titulo="Foto de Perfil"
+        icone="📷"
+        descricao="Sua foto exibida no painel."
+        inicialmenteAberto
+      >
+
         <div className="photo-upload-container" style={{
           display: 'flex',
           alignItems: 'center',
@@ -780,7 +870,7 @@ function DashboardProfessor({ user }) {
               justifyContent: 'center',
               margin: '0 auto 10px',
               fontSize: '48px',
-              color: '#1F6C86',
+              color: '#1a7591',
               border: '3px solid #e0e0e0',
               overflow: 'hidden',
               backgroundImage: mediaProfileBackgroundImageUrl(professor?.foto_perfil, professor?._photoTimestamp),
@@ -826,7 +916,7 @@ function DashboardProfessor({ user }) {
               <label
                 htmlFor="foto-input"
                 style={{
-                  backgroundColor: '#1F6C86',
+                  backgroundColor: '#1a7591',
                   color: 'white',
                   padding: '12px 20px',
                   borderRadius: '8px',
@@ -906,8 +996,14 @@ function DashboardProfessor({ user }) {
             Formatos aceitos: JPG, PNG, GIF. Tamanho máximo: 5MB.
           </p>
         </div>
-      </div>
-      
+      </TopicoExpansivel>
+
+      <TopicoExpansivel
+        titulo="Dados pessoais"
+        icone="👤"
+        descricao="Nome, contato e endereço cadastrados."
+        inicialmenteAberto
+      >
         {editMode ? (
         <form onSubmit={handleSave} style={styles.form}>
           <div style={styles.formGroup}>
@@ -1025,42 +1121,34 @@ function DashboardProfessor({ user }) {
           </div>
         </div>
         )}
-      </div>
+      </TopicoExpansivel>
+    </div>
   );
 
   const renderTurmas = () => (
     <div>
-      <h2 style={styles.contentTitle}>
-        <span>👥</span>
-        Minhas Turmas
-      </h2>
-      
+
       {ctSelecionado && (
         <div style={{
-          backgroundColor: '#e3f2fd',
+          backgroundColor: '#e3eff3',
+          border: '1px solid #c8dde4',
           padding: '16px',
-          borderRadius: '8px',
-          marginBottom: '20px',
+          borderRadius: '14px',
+          marginBottom: '16px',
           display: 'flex',
+          flexWrap: 'wrap',
+          gap: '10px',
           alignItems: 'center',
           justifyContent: 'space-between'
         }}>
           <div>
-            <h3 style={{ margin: 0, color: '#1976d2' }}>
+            <h3 style={{ margin: 0, color: '#0f556e' }}>
               Centro: {ctSelecionado.nome}
             </h3>
           </div>
           <button
             onClick={() => setCtSelecionado(null)}
-            style={{
-              backgroundColor: '#f5f5f5',
-              color: '#666',
-              border: 'none',
-              borderRadius: '6px',
-              padding: '8px 16px',
-              fontSize: '14px',
-              cursor: 'pointer'
-            }}
+            style={styles.cancelButton}
           >
             Voltar para Todos os Centros
           </button>
@@ -1068,28 +1156,20 @@ function DashboardProfessor({ user }) {
       )}
       
       {!ctSelecionado && (
-        <div style={styles.contentArea}>
-          <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
-            <span>🏢</span>
-            Selecione um Centro de Treinamento
-          </h3>
-          
+        <TopicoExpansivel
+          titulo="Selecione um Centro de Treinamento"
+          icone="🏢"
+          descricao="Escolha o centro para ver suas turmas e registrar presença."
+          inicialmenteAberto
+        >
+
         {centros.length === 0 ? (
             <p style={styles.noData}>Nenhum centro encontrado.</p>
         ) : (
             <div style={{ display: 'grid', gap: '16px' }}>
             {centros.map(ct => (
-                <div key={ct.id} style={{
-                  padding: '20px',
-                  border: '1px solid #e0e0e0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  ':hover': {
-                    backgroundColor: '#f5f5f5'
-                  }
-                }} onClick={() => setCtSelecionado(ct)}>
-                  <h4 style={{ margin: '0 0 8px 0', color: '#1F6C86' }}>{ct.nome}</h4>
+                <div key={ct.id} style={styles.centroCard} onClick={() => setCtSelecionado(ct)}>
+                  <h4 style={{ margin: '0 0 8px 0', color: '#1a7591' }}>{ct.nome}</h4>
                   <p style={{ margin: 0, color: '#666' }}>
                     Clique para ver as turmas deste centro
                   </p>
@@ -1097,16 +1177,17 @@ function DashboardProfessor({ user }) {
               ))}
             </div>
         )}
-      </div>
+        </TopicoExpansivel>
       )}
 
       {ctSelecionado && (
-        <div style={styles.contentArea}>
-          <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
-            <span>👥</span>
-            Turmas do Centro: {ctSelecionado.nome}
-          </h3>
-          
+        <TopicoExpansivel
+          titulo={`Turmas do Centro: ${ctSelecionado.nome}`}
+          icone="👥"
+          descricao="Dias, horários e registro de presença das suas turmas."
+          inicialmenteAberto
+        >
+
           {turmasDoCentro.length === 0 ? (
             <p style={styles.noData}>Nenhuma turma encontrada neste centro.</p>
           ) : (
@@ -1154,13 +1235,13 @@ function DashboardProfessor({ user }) {
           </table>
         </div>
       )}
-        </div>
+        </TopicoExpansivel>
       )}
     </div>
   );
 
-  if (loading) return <div style={styles.container}>Carregando...</div>;
-  if (erro) return <div style={{ ...styles.container, color: 'red' }}>{erro}</div>;
+  if (loading) return <div className="professor-ui" style={styles.container}>Carregando...</div>;
+  if (erro) return <div className="professor-ui" style={{ ...styles.container, color: '#c62828', padding: '26px' }}>{erro}</div>;
 
   // Estilos responsivos dinâmicos
   const responsiveStyles = {
@@ -1170,26 +1251,85 @@ function DashboardProfessor({ user }) {
     },
     sidebar: {
       ...styles.sidebar,
-      width: isMobile ? '100%' : (isTablet ? '240px' : '280px'),
-      height: isMobile ? 'auto' : `calc(100vh - ${NAVBAR_HEIGHT_CSS})`,
+      width: isMobile ? '100%' : (isTablet ? '240px' : '248px'),
       position: isMobile ? 'relative' : 'fixed',
       top: isMobile ? 'auto' : NAVBAR_HEIGHT_CSS,
-      marginBottom: isMobile ? '0' : '0',
-      boxShadow: isMobile ? 'none' : styles.sidebar.boxShadow,
-      borderBottom: isMobile ? '1px solid rgba(255,255,255,0.1)' : 'none'
+      height: isMobile ? 'auto' : `calc(100vh - ${NAVBAR_HEIGHT_CSS})`,
+      borderRight: isMobile ? 'none' : styles.sidebar.borderRight,
+      borderBottom: isMobile ? '1px solid #dce6e9' : 'none'
     },
     mainContent: {
       ...styles.mainContent,
-      marginLeft: isMobile ? '0' : (isTablet ? '240px' : '280px'),
-      padding: isMobile ? '0.5rem' : '20px'
+      marginLeft: isMobile ? '0' : (isTablet ? '240px' : '248px'),
+      padding: isMobile ? '14px' : '26px'
     }
   };
 
+  const cabecalhosSecao = {
+    dashboard: [`Olá, ${professor?.first_name || 'professor'}`, 'Suas turmas e centros, em resumo.'],
+    perfil: ['Meu Perfil', 'Seus dados e foto de perfil.'],
+    turmas: ['Minhas Turmas', 'Turmas por centro e registro de presença.'],
+  };
+  const [tituloSecao, subtituloSecao] =
+    cabecalhosSecao[activeSection] || cabecalhosSecao.dashboard;
+  const dataHoje = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   return (
-    <div style={responsiveStyles.container}>
-      {/* Sidebar */}
-      <div style={responsiveStyles.sidebar}>
-        <div style={styles.profileSection}>
+    <div className="professor-ui" style={responsiveStyles.container}>
+      {/* Sidebar clara da nova UI (somente professor) */}
+      <div className="professor-sidebar" style={responsiveStyles.sidebar}>
+        <div className="professor-brand" style={styles.brand}>
+          <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <circle cx="24" cy="24" r="22" fill="#E0CC98" />
+            <path d="M4 18c8 5 14 5 20 0s12-5 20 0M4 30c8-5 14-5 20 0s12 5 20 0M24 2v44" fill="none" stroke="#0d4256" strokeWidth="3" />
+          </svg>
+          <div>
+            <div style={styles.brandName}>CT SUPERA</div>
+            <div style={styles.brandSub}>Vôlei de praia</div>
+          </div>
+        </div>
+        <div className="professor-nav-label" style={styles.navLabel}>Professor</div>
+        <nav className="professor-nav" aria-label="Navegação do professor">
+          <div
+            className="professor-menu-item"
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'dashboard' && styles.activeMenuItem)
+            }}
+            onClick={() => setActiveSection('dashboard')}
+          >
+            <span style={styles.menuIcon}>📊</span>
+            <span style={styles.menuItemLabel}>Dashboard</span>
+          </div>
+          <div
+            className="professor-menu-item"
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'perfil' && styles.activeMenuItem)
+            }}
+            onClick={() => setActiveSection('perfil')}
+          >
+            <span style={styles.menuIcon}>👤</span>
+            <span style={styles.menuItemLabel}>Meu Perfil</span>
+          </div>
+          <div
+            className="professor-menu-item"
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'turmas' && styles.activeMenuItem)
+            }}
+            onClick={() => setActiveSection('turmas')}
+          >
+            <span style={styles.menuIcon}>👥</span>
+            <span style={styles.menuItemLabel}>Minhas Turmas</span>
+          </div>
+        </nav>
+
+        <div className="professor-profile" style={styles.profileSection}>
           <div style={{
             ...styles.profilePhoto,
             backgroundImage: mediaProfileBackgroundImageUrl(professor?.foto_perfil, professor?._photoTimestamp),
@@ -1198,55 +1338,33 @@ function DashboardProfessor({ user }) {
           }}>
             {!professor?.foto_perfil && getInitials(`${professor?.first_name} ${professor?.last_name}`)}
           </div>
-          <div style={styles.profileName}>
-            {professor?.first_name} {professor?.last_name}
-          </div>
-          <div style={styles.profileStatus}>
-            <span style={{
-              ...styles.statusBadge,
-              ...(professor?.ativo ? styles.statusActive : styles.statusInactive)
-            }}>
-              {professor?.ativo ? 'Ativo' : 'Inativo'}
-            </span>
-          </div>
-        </div>
-
-        <div>
-          <div
-            style={{
-              ...styles.menuItem,
-              ...(activeSection === 'dashboard' && styles.activeMenuItem)
-            }}
-            onClick={() => setActiveSection('dashboard')}
-          >
-            <span style={styles.menuIcon}>📊</span>
-            Dashboard
-          </div>
-          <div
-            style={{
-              ...styles.menuItem,
-              ...(activeSection === 'perfil' && styles.activeMenuItem)
-            }}
-            onClick={() => setActiveSection('perfil')}
-          >
-            <span style={styles.menuIcon}>👤</span>
-            Meu Perfil
-          </div>
-          <div
-            style={{
-              ...styles.menuItem,
-              ...(activeSection === 'turmas' && styles.activeMenuItem)
-            }}
-            onClick={() => setActiveSection('turmas')}
-          >
-            <span style={styles.menuIcon}>👥</span>
-            Minhas Turmas
+          <div style={{ minWidth: 0 }}>
+            <div style={styles.profileName}>
+              {professor?.first_name} {professor?.last_name}
+            </div>
+            <div style={styles.profileStatus}>
+              <span>Professor</span>
+              <span style={{
+                ...styles.statusBadge,
+                ...(professor?.ativo ? styles.statusActive : styles.statusInactive)
+              }}>
+                {professor?.ativo ? 'Ativo' : 'Inativo'}
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div style={responsiveStyles.mainContent}>
+      <div className="professor-main" style={responsiveStyles.mainContent}>
+        {/* Saudação clara e legível da prévia aprovada */}
+        <div className="professor-page-head" style={styles.pageHead}>
+          <div>
+            <h1 style={styles.pageHeadTitle}>{tituloSecao}</h1>
+            <p style={styles.pageHeadSub}>{subtituloSecao}</p>
+          </div>
+          <div className="professor-head-date" style={styles.headDate}>{dataHoje}</div>
+        </div>
         {erro && (
           <div style={styles.error}>
             {erro}
@@ -1255,7 +1373,7 @@ function DashboardProfessor({ user }) {
 
         {success && <div style={styles.success}>{success}</div>}
 
-        <div style={styles.contentArea}>
+        <div className="professor-content" style={styles.contentArea}>
           {activeSection === 'dashboard' && renderDashboard()}
           {activeSection === 'perfil' && renderMeuPerfil()}
           {activeSection === 'turmas' && renderTurmas()}
@@ -1317,7 +1435,7 @@ function DashboardProfessor({ user }) {
                       style={{
                         marginTop: '8px',
                         padding: '8px 16px',
-                        background: '#1F6C86',
+                        background: '#1a7591',
                         color: '#fff',
                         border: 'none',
                         borderRadius: '6px',
