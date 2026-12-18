@@ -1009,11 +1009,12 @@ function DashboardGerente({ user }) {
       <PainelGerenteIndicadores
         onAbrirSecao={(secao) => {
           // "Turmas cheias" abre a lista de centros, não o último centro aberto.
+          // Sem reescrever a query string: mudar a busca recria o `user` no
+          // ProtectedRoute e o dashboard recarregaria com tela de loading.
           if (secao === 'centros') {
-            voltarListaCentros();
-          } else {
-            setActiveSection(secao);
+            setCentroTurmasId(null);
           }
+          setActiveSection(secao);
         }}
       />
 
