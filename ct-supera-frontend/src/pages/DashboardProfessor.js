@@ -466,6 +466,8 @@ function DashboardProfessor({ user }) {
   const [observacaoTexto, setObservacaoTexto] = useState('');
   const [loadingObservacao, setLoadingObservacao] = useState(false);
   const [savingObservacao, setSavingObservacao] = useState(false);
+  const [checkinsAvulsos, setCheckinsAvulsos] = useState([]);
+  const [loadingAvulsos, setLoadingAvulsos] = useState(false);
   const [fotoPerfil, setFotoPerfil] = useState(null);
   const [fotoPreview, setFotoPreview] = useState(null);
   const [uploadingFoto, setUploadingFoto] = useState(false);
@@ -617,6 +619,31 @@ function DashboardProfessor({ user }) {
     setFotoPreview(null);
     setErro('');
   };
+
+  // Check-ins Wellhub sem reserva de hoje no centro selecionado
+  useEffect(() => {
+    if (!ctSelecionado?.id) {
+      setCheckinsAvulsos([]);
+      return;
+    }
+    let cancelado = false;
+    (async () => {
+      try {
+        setLoadingAvulsos(true);
+        const resp = await api.get('wellhub/checkins-avulsos/', {
+          params: { ct_id: ctSelecionado.id },
+        });
+        if (!cancelado) {
+          setCheckinsAvulsos(Array.isArray(resp.data) ? resp.data : resp.data.results || []);
+        }
+      } catch (err) {
+        if (!cancelado) setCheckinsAvulsos([]);
+      } finally {
+        if (!cancelado) setLoadingAvulsos(false);
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [ctSelecionado?.id]);
 
   // Turmas do centro selecionado
   const turmasDoCentro = ctSelecionado
@@ -1240,6 +1267,56 @@ function DashboardProfessor({ user }) {
       )}
         </TopicoExpansivel>
       )}
+
+      {ctSelecionado && (
+        <TopicoExpansivel
+          titulo="Check-ins Wellhub sem reserva (hoje)"
+          icone="🏐"
+          descricao="Alunos Wellhub que fizeram check-in presencial sem reservar o slot."
+          inicialmenteAberto
+        >
+          {loadingAvulsos ? (
+            <p style={styles.noData}>Carregando check-ins...</p>
+          ) : checkinsAvulsos.length === 0 ? (
+            <p style={styles.noData}>Nenhum check-in Wellhub sem reserva hoje neste centro.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {checkinsAvulsos.map((avulso) => (
+                <div
+                  key={avulso.id}
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    alignItems: 'center',
+                    padding: '10px 12px',
+                    border: '1px solid #c8e6c9',
+                    borderRadius: '10px',
+                    backgroundColor: '#e8f5e9',
+                  }}
+                >
+                  <strong style={{ color: '#2e7d32' }}>{avulso.cadastro_nome}</strong>
+                  <span>check-in às {avulso.horario}</span>
+                  <span style={{
+                    fontSize: '11px',
+                    padding: '2px 6px',
+                    borderRadius: 3,
+                    backgroundColor: '#2e7d32',
+                    color: 'white',
+                  }}>
+                    Wellhub sem reserva
+                  </span>
+                  <span style={{ color: '#555' }}>
+                    {avulso.turma_horario
+                      ? `Turma das ${avulso.turma_horario}`
+                      : 'Sem turma identificada pelo horário'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </TopicoExpansivel>
+      )}
     </div>
   );
 
@@ -1471,7 +1548,7 @@ function DashboardProfessor({ user }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {alunosPresenca.map(aluno => {
                     const isAulaExperimental = aluno.tipo === 'aula_experimental';
-                    const isWellhub = aluno.tipo === 'wellhub';
+                    const isWellhub = aluno.tipo === 'wellhub' || aluno.tipo === 'wellhub_avulso';
                     return (
                       <div key={aluno.id} style={{
                         ...styles.checkboxContainer,
@@ -1518,7 +1595,9 @@ function DashboardProfessor({ user }) {
                                   : (aluno.checkin_realizado ? '#2196f3' : '#ff9800'),
                             color: 'white'
                           }}>
-                            {aluno.presenca_confirmada
+                            {aluno.tipo === 'wellhub_avulso'
+                              ? `Wellhub sem reserva${aluno.checkin_horario ? ` · ${aluno.checkin_horario}` : ''}`
+                              : aluno.presenca_confirmada
                               ? '✅ Confirmada'
                               : isWellhub
                                 ? 'Wellhub'

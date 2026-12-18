@@ -18,7 +18,9 @@ from datetime import datetime, timedelta
 import logging
 from app.date_api import format_data_api, format_datetime_api, parse_data_api
 from wellhub.services.presenca_professor import (
+    nome_exibicao_avulso,
     nome_exibicao_wellhub,
+    wellhub_avulsos_presenca_turma,
     wellhub_bookings_presenca_turma,
 )
 
@@ -174,6 +176,22 @@ class VerificarCheckinAlunosAPIView(APIView):
                 "pode_confirmar_presenca": True,
             })
 
+        # Check-ins Wellhub sem reserva com turma inferida: já são presença
+        # presencial validada, aparecem confirmados e sem ação no modal.
+        for avulso in wellhub_avulsos_presenca_turma(turma, hoje):
+            status_alunos.append({
+                "id": f"wellhub_avulso_{avulso.id}",
+                "nome": nome_exibicao_avulso(avulso),
+                "username": avulso.cadastro.email if avulso.cadastro else "Wellhub",
+                "tipo": "wellhub_avulso",
+                "checkin_realizado": True,
+                "presenca_confirmada": True,
+                "ausencia_registrada": False,
+                "pode_confirmar_presenca": False,
+                "sem_reserva": True,
+                "checkin_horario": timezone.localtime(avulso.checkin_em).strftime("%H:%M"),
+            })
+
         return Response({
             "turma": turma.__str__(),
             "data": format_data_api(hoje),
@@ -215,7 +233,7 @@ class RegistrarPresencaAPIView(APIView):
                     precadastro_ids.append(int(s.replace('precadastro_', '')))
                 except ValueError:
                     pass
-            elif s.startswith('wellhub_'):
+            elif s.startswith('wellhub_') and not s.startswith('wellhub_avulso_'):
                 try:
                     wellhub_presentes_ids.append(int(s.replace('wellhub_', '')))
                 except ValueError:
@@ -236,7 +254,7 @@ class RegistrarPresencaAPIView(APIView):
                     precadastro_falta_ids.append(int(s.replace('precadastro_', '')))
                 except ValueError:
                     pass
-            elif s.startswith('wellhub_'):
+            elif s.startswith('wellhub_') and not s.startswith('wellhub_avulso_'):
                 try:
                     wellhub_falta_ids.append(int(s.replace('wellhub_', '')))
                 except ValueError:

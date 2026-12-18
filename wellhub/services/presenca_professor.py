@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from turmas.models import Turma
-from wellhub.models import WellhubBooking
+from wellhub.models import WellhubBooking, WellhubCheckinAvulso
 
 BOOKING_STATUS_CONFIRMED = "confirmed"
 NOME_PLACEHOLDER_WELLHUB = "Wellhub"
@@ -47,4 +47,26 @@ def wellhub_bookings_presenca_turma(turma: Turma, data_aula: date):
         )
         .select_related("cadastro", "slot")
         .order_by("cadastro__first_name", "cadastro__last_name", "id")
+    )
+
+
+def nome_exibicao_avulso(avulso: WellhubCheckinAvulso) -> str:
+    cadastro = avulso.cadastro
+    nome = f"{cadastro.first_name} {cadastro.last_name}".strip() if cadastro else ""
+    if nome and nome.lower() != NOME_PLACEHOLDER_WELLHUB.lower():
+        return nome
+    partes = ["Cliente Wellhub"]
+    email = (cadastro.email or "").strip() if cadastro else ""
+    if email:
+        partes.append(email)
+    partes.append(f"#avulso-{avulso.id}")
+    return " · ".join(partes)
+
+
+def wellhub_avulsos_presenca_turma(turma: Turma, data_aula: date):
+    """Check-ins avulsos com turma inferida para esta turma/data."""
+    return (
+        WellhubCheckinAvulso.objects.filter(turma=turma, data=data_aula)
+        .select_related("cadastro", "ct", "turma")
+        .order_by("checkin_em", "id")
     )

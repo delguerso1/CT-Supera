@@ -102,7 +102,7 @@ class WellhubCheckinValidateTests(TestCase):
         }
 
         action, detail = handle_checkin_occurred(payload)
-        self.assertEqual(action, "validated")
+        self.assertEqual(action, "linked_booking")
         self.assertEqual(detail, "1000000000003")
         mock_client.validate_access.assert_called_once_with("1000000000003", gym_id=438)
 

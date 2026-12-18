@@ -18,9 +18,11 @@ from wellhub.filters import (
     reservas_filter_q,
     resolve_semana_filtro,
 )
+from usuarios.permissions import IsStaffCT
 from wellhub.models import (
     CadastroWellhub,
     WellhubBooking,
+    WellhubCheckinAvulso,
     WellhubTurmaConfig,
     WellhubWebhookEvent,
 )
@@ -29,6 +31,7 @@ from wellhub.serializers import (
     CadastroWellhubDetailSerializer,
     CadastroWellhubSerializer,
     WellhubBookingListSerializer,
+    WellhubCheckinAvulsoSerializer,
 )
 from wellhub.services.bookings import handle_booking_cancel, handle_booking_requested
 from wellhub.services.checkins import handle_checkin_occurred
@@ -92,7 +95,7 @@ class WellhubWebhookAPIView(APIView):
         event.save(update_fields=["event_type", "payload"])
 
         try:
-            result = self._dispatch(event_type, payload)
+            result = self._dispatch(event_type, payload, event)
             event.processed = True
             event.error_message = ""
             event.save(update_fields=["processed", "error_message"])
@@ -106,7 +109,7 @@ class WellhubWebhookAPIView(APIView):
                 status=200,
             )
 
-    def _dispatch(self, event_type: str, payload: dict) -> dict:
+    def _dispatch(self, event_type: str, payload: dict, event=None) -> dict:
         if is_requested_event(event_type):
             action, detail = handle_booking_requested(payload)
             return {"handler": "booking_requested", "action": action, "detail": detail}
@@ -117,7 +120,7 @@ class WellhubWebhookAPIView(APIView):
             action, detail = handle_booking_cancel(payload, late=False)
             return {"handler": "cancel", "action": action, "detail": detail}
         if is_checkin_event(event_type):
-            action, detail = handle_checkin_occurred(payload)
+            action, detail = handle_checkin_occurred(payload, evento=event)
             return {"handler": "checkin", "action": action, "detail": detail}
         logger.info("Webhook Wellhub ignorado (tipo=%s)", event_type)
         return {"handler": "ignored", "event_type": event_type}
@@ -281,6 +284,35 @@ class WellhubRelatorioAPIView(APIView):
                 "reservas": WellhubBookingListSerializer(reservas, many=True).data,
             }
         )
+
+
+class WellhubCheckinAvulsoListAPIView(ListAPIView):
+    """Check-ins presenciais Wellhub sem reserva (professor/gerente).
+
+    Filtros: ``data`` (YYYY-MM-DD, padrão hoje), ``ct_id`` e ``turma_id``.
+    Aluno não tem acesso.
+    """
+
+    serializer_class = WellhubCheckinAvulsoSerializer
+    permission_classes = [IsAuthenticated, IsStaffCT]
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = WellhubCheckinAvulso.objects.select_related(
+            "cadastro", "ct", "turma"
+        ).order_by("checkin_em")
+        data_param = self.request.query_params.get("data", "").strip()
+        if data_param:
+            qs = qs.filter(data=data_param)
+        else:
+            qs = qs.filter(data=timezone.localdate())
+        ct_id = self.request.query_params.get("ct_id", "").strip()
+        if ct_id.isdigit():
+            qs = qs.filter(ct_id=int(ct_id))
+        turma_id = parse_turma_id_param(self.request.query_params.get("turma_id"))
+        if turma_id:
+            qs = qs.filter(turma_id=turma_id)
+        return qs
 
 
 class WellhubSyncSlotsAPIView(APIView):

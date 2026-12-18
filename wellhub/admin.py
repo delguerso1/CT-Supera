@@ -3,6 +3,7 @@ from django.contrib import admin
 from wellhub.models import (
     CadastroWellhub,
     WellhubBooking,
+    WellhubCheckinAvulso,
     WellhubGymConfig,
     WellhubSlot,
     WellhubTurmaConfig,
@@ -60,3 +61,10 @@ class WellhubWebhookEventAdmin(admin.ModelAdmin):
     list_display = ("event_id", "event_type", "processed", "error_message", "criado_em")
     list_filter = ("processed", "event_type")
     readonly_fields = ("payload",)
+
+
+@admin.register(WellhubCheckinAvulso)
+class WellhubCheckinAvulsoAdmin(admin.ModelAdmin):
+    list_display = ("cadastro", "data", "checkin_em", "ct", "turma")
+    list_filter = ("data", "ct")
+    readonly_fields = ("chave_idempotencia", "validate_response")

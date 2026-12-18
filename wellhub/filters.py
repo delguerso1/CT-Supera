@@ -114,23 +114,39 @@ def reservas_filter_q(
     mes: Optional[MesAno] = None,
     semana: Optional[SemanaIntervalo] = None,
 ) -> models.Q:
-    """Q para cadastros com ao menos uma reserva no recorte."""
-    q = models.Q()
+    """Q para cadastros com reserva OU check-in avulso no recorte.
+
+    Sem o braço dos avulsos, quem fez check-in presencial sem reservar slot
+    sumia da aba Wellhub do gerente mesmo com o registro criado.
+    """
+    if not turma_id and not semana and not mes:
+        return models.Q()
+    q_reservas = models.Q()
+    q_avulsos = models.Q()
     if turma_id:
-        q &= models.Q(reservas__slot__turma_id=turma_id)
+        q_reservas &= models.Q(reservas__slot__turma_id=turma_id)
+        q_avulsos &= models.Q(checkins_avulsos__turma_id=turma_id)
     if semana:
         inicio, fim = semana
-        q &= models.Q(
+        q_reservas &= models.Q(
             reservas__slot__data_aula__gte=inicio,
             reservas__slot__data_aula__lte=fim,
         )
+        q_avulsos &= models.Q(
+            checkins_avulsos__data__gte=inicio,
+            checkins_avulsos__data__lte=fim,
+        )
     elif mes:
         year, month = mes
-        q &= models.Q(
+        q_reservas &= models.Q(
             reservas__slot__data_aula__year=year,
             reservas__slot__data_aula__month=month,
         )
-    return q
+        q_avulsos &= models.Q(
+            checkins_avulsos__data__year=year,
+            checkins_avulsos__data__month=month,
+        )
+    return q_reservas | q_avulsos
 
 
 def filter_reservas_queryset(
@@ -152,4 +168,21 @@ def filter_reservas_queryset(
             slot__data_aula__year=mes[0],
             slot__data_aula__month=mes[1],
         )
+    return queryset
+
+
+def filter_avulsos_queryset(
+    queryset,
+    turma_id: Optional[int],
+    mes: Optional[MesAno],
+    semana: Optional[SemanaIntervalo] = None,
+):
+    """Mesmo recorte mês/semana/turma aplicado aos check-ins avulsos."""
+    if turma_id:
+        queryset = queryset.filter(turma_id=turma_id)
+    if semana:
+        inicio, fim = semana
+        queryset = queryset.filter(data__gte=inicio, data__lte=fim)
+    elif mes:
+        queryset = queryset.filter(data__year=mes[0], data__month=mes[1])
     return queryset

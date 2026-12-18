@@ -559,11 +559,22 @@ function GerenciarCadastrosWellhub() {
                   <td style={styles.td}>{c.nome_completo || '—'}</td>
                   <td style={styles.td}>{c.email || '—'}</td>
                   <td style={styles.td}>{c.telefone || '—'}</td>
-                  <td style={styles.td}>{c.ultima_reserva?.horario || '—'}</td>
+                  <td style={styles.td}>
+                    {c.ultima_reserva?.horario || c.ultimo_checkin_avulso?.turma_horario || '—'}
+                  </td>
                   <td style={styles.td}>
                     {c.ultima_reserva
                       ? `${c.ultima_reserva.data_aula} — ${c.ultima_reserva.status_display || c.ultima_reserva.status}`
                       : '—'}
+                    {c.ultimo_checkin_avulso && (
+                      <div style={{ color: '#2e7d32', fontWeight: 600, marginTop: 4 }}>
+                        Check-in sem reserva: {c.ultimo_checkin_avulso.data} às{' '}
+                        {c.ultimo_checkin_avulso.horario}
+                        {c.ultimo_checkin_avulso.turma_horario
+                          ? ` (turma ${c.ultimo_checkin_avulso.turma_horario})`
+                          : ' (sem turma identificada)'}
+                      </div>
+                    )}
                   </td>
                   <td style={styles.td}>
                     <button
@@ -626,6 +637,22 @@ function GerenciarCadastrosWellhub() {
                   style={styles.input}
                 />
               </div>
+              {editando.checkins_avulsos?.length > 0 && (
+                <div style={{ fontSize: '0.9rem', color: '#555' }}>
+                  <strong>Check-ins sem reserva:</strong>
+                  <ul style={{ paddingLeft: '18px', margin: '8px 0 0' }}>
+                    {editando.checkins_avulsos.slice(0, 10).map((a) => (
+                      <li key={a.id}>
+                        {a.data} às {a.horario}
+                        {a.turma_horario
+                          ? ` — turma das ${a.turma_horario}`
+                          : ' — sem turma identificada'}
+                        {a.ct_nome ? ` · ${a.ct_nome}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {editando.reservas?.length > 0 && (
                 <div style={{ fontSize: '0.9rem', color: '#555' }}>
                   <strong>Reservas recentes:</strong>

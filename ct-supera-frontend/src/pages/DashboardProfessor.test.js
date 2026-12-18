@@ -58,6 +58,19 @@ beforeEach(() => {
         },
       });
     }
+    if (url === 'wellhub/checkins-avulsos/') {
+      return Promise.resolve({
+        data: [
+          {
+            id: 5,
+            cadastro_nome: 'Bia Souza',
+            horario: '19:07',
+            turma_horario: '19:00',
+            ct_nome: 'Centro Itaipuaçu',
+          },
+        ],
+      });
+    }
     if (url === 'funcionarios/observacao-aula/11/') {
       return Promise.resolve({ data: { pode_editar: true, texto: '' } });
     }
@@ -147,4 +160,20 @@ test('Meu Perfil: foto e dados em tópicos, edição preservada ao retrair', asy
   expect(screen.getByDisplayValue('21888888888')).not.toBeVisible();
   fireEvent.click(dados);
   expect(screen.getByDisplayValue('21888888888')).toBeVisible();
+});
+
+test('Minhas Turmas: check-in Wellhub sem reserva aparece no centro', async () => {
+  renderProfessor();
+  expect(await screen.findByText('Olá, Paulo')).toBeVisible();
+
+  fireEvent.click(screen.getByText('Minhas Turmas'));
+  fireEvent.click(screen.getByText('Centro Itaipuaçu'));
+
+  expect(
+    screen.getByRole('button', { name: /Check-ins Wellhub sem reserva/ })
+  ).toHaveAttribute('aria-expanded', 'true');
+  expect(await screen.findByText('Bia Souza')).toBeVisible();
+  expect(screen.getByText(/check-in às 19:07/)).toBeVisible();
+  expect(screen.getByText('Wellhub sem reserva')).toBeVisible();
+  expect(screen.getByText('Turma das 19:00')).toBeVisible();
 });
