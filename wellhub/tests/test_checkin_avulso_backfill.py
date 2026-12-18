@@ -51,7 +51,10 @@ class WellhubCheckinAvulsoTests(TestCase):
         self.turma8 = Turma.objects.create(
             ct=self.ct, horario=time(8, 0), capacidade_maxima=20, ativo=True
         )
-        for turma in (self.turma7, self.turma8):
+        self.turma19 = Turma.objects.create(
+            ct=self.ct, horario=time(19, 0), capacidade_maxima=20, ativo=True
+        )
+        for turma in (self.turma7, self.turma8, self.turma19):
             turma.dias_semana.set([sex])
             WellhubTurmaConfig.objects.create(
                 turma=turma,
@@ -62,6 +65,7 @@ class WellhubCheckinAvulsoTests(TestCase):
         self.tz = timezone.get_current_timezone()
         self.slot7 = self._slot(self.turma7)
         self.slot8 = self._slot(self.turma8)
+        self.slot19 = self._slot(self.turma19)
         self.cadastro = CadastroWellhub.objects.create(
             wellhub_user_id="1001", first_name="Ana", last_name="Silva"
         )
@@ -173,16 +177,83 @@ class WellhubCheckinAvulsoTests(TestCase):
         self.assertEqual(avulso.data, self.hoje)
 
     @patch("wellhub.services.checkins.WellhubClient")
-    def test_checkin_fora_da_janela_sem_turma_inferida(self, mock_cls):
+    def test_checkin_0905_vincula_aula_das_08_janela_oficial(self, mock_cls):
+        # Aula 08:00-09:00; janela oficial vai até término+30 = 09:30.
         self._mock_client(mock_cls)
         acao, _ = handle_checkin_occurred(
             _payload("3003", nome="Caio Lima"), occurred_at=self._em(9, 5)
         )
         self.assertEqual(acao, "avulso_criado")
         avulso = WellhubCheckinAvulso.objects.get()
+        self.assertEqual(avulso.turma, self.turma8)
+        self.assertEqual(avulso.slot, self.slot8)
+        self.assertEqual(avulso.ct, self.ct)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_checkin_durante_aula_tem_prioridade_sobre_a_seguinte(self, mock_cls):
+        # 07:45 é durante a aula das 07:00 (e dentro da janela da das 08:00):
+        # a regra antiga ±30min do início jogava para a aula seguinte.
+        self._mock_client(mock_cls)
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"), occurred_at=self._em(7, 45)
+        )
+        self.assertEqual(acao, "avulso_criado")
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertEqual(avulso.turma, self.turma7)
+        self.assertEqual(avulso.slot, self.slot7)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_bordas_da_janela_oficial(self, mock_cls):
+        self._mock_client(mock_cls)
+        casos = [
+            # (hora, minuto, turma esperada ou None)
+            (6, 30, self.turma7),    # início-30 exato: dentro
+            (6, 29, None),           # 1 min antes da janela: fora
+            (9, 30, self.turma8),    # término+30 exato: dentro
+            (9, 31, None),           # 1 min depois da janela: fora
+            (18, 35, self.turma19),  # antes da aula das 19:00, na janela
+            (19, 45, self.turma19),  # durante/depois do início, na janela
+            (20, 30, self.turma19),  # término (20:00) +30 exato: dentro
+            (20, 31, None),
+        ]
+        for i, (hora, minuto, turma_esperada) in enumerate(casos):
+            with self.subTest(hora=hora, minuto=minuto):
+                acao, _ = handle_checkin_occurred(
+                    _payload(f"5{i:03d}", nome=f"Aluno {i}"),
+                    occurred_at=self._em(hora, minuto),
+                )
+                self.assertEqual(acao, "avulso_criado")
+                avulso = WellhubCheckinAvulso.objects.get(
+                    wellhub_user_id=f"5{i:03d}"
+                )
+                self.assertEqual(avulso.turma, turma_esperada)
+                self.assertEqual(avulso.ct, self.ct)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_dia_sem_slot_fica_avulso_sem_turma(self, mock_cls):
+        self._mock_client(mock_cls)
+        amanha = self._em(8, 5) + timedelta(days=1)
+        acao, _ = handle_checkin_occurred(
+            _payload("3003", nome="Caio Lima"), occurred_at=amanha
+        )
+        self.assertEqual(acao, "avulso_criado")
+        avulso = WellhubCheckinAvulso.objects.get()
         self.assertIsNone(avulso.turma)
         self.assertIsNone(avulso.slot)
         self.assertEqual(avulso.ct, self.ct)
+
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_reserva_manda_mesmo_durante_outra_aula(self, mock_cls):
+        # Reserva é da aula das 07:00; check-in às 08:10 (durante a das
+        # 08:00) continua vinculado à reserva, sem criar avulso.
+        self._mock_client(mock_cls)
+        acao, _ = handle_checkin_occurred(
+            _payload("1001", booking_number="BK-1"), occurred_at=self._em(8, 10)
+        )
+        self.assertEqual(acao, "linked_booking")
+        self.booking.refresh_from_db()
+        self.assertTrue(self.booking.checkin_validado)
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 0)
 
     @patch("wellhub.services.checkins.WellhubClient")
     def test_duplicidade_nao_duplica_avulso(self, mock_cls):
@@ -257,7 +328,7 @@ class WellhubCheckinAvulsoTests(TestCase):
         handle_checkin_occurred(
             _payload("2002", nome="Bia Souza"),
             evento=evento,
-            occurred_at=self._em(9, 5),
+            occurred_at=self._em(9, 31),
         )
         avulso = WellhubCheckinAvulso.objects.get()
         self.assertIsNone(avulso.turma)
@@ -267,7 +338,70 @@ class WellhubCheckinAvulsoTests(TestCase):
             evento=evento,
             occurred_at=self._em(8, 7),
         )
+        self.assertEqual(acao, "avulso_vinculado_turma")
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+        avulso.refresh_from_db()
+        self.assertEqual(avulso.turma, self.turma8)
+        self.assertEqual(avulso.slot, self.slot8)
+
+    def _avulso_existente(self, *, slot, turma, quando, chave):
+        cadastro = CadastroWellhub.objects.create(
+            wellhub_user_id="2002", first_name="Bia", last_name="Souza"
+        )
+        return WellhubCheckinAvulso.objects.create(
+            cadastro=cadastro,
+            ct=self.ct,
+            turma=turma,
+            slot=slot,
+            data=self.hoje,
+            checkin_em=quando,
+            wellhub_user_id="2002",
+            gym_id=438,
+            chave_idempotencia=chave,
+        )
+
+    def test_reprocessamento_corrige_turma_errada_e_e_idempotente(self):
+        # Estado deixado pela regra antiga: 07:45 preso à aula das 08:00.
+        avulso = self._avulso_existente(
+            slot=self.slot8,
+            turma=self.turma8,
+            quando=self._em(7, 45),
+            chave=f"2002:{self.hoje.isoformat()}:ct:{self.ct.id}:slot:{self.slot8.id}",
+        )
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"),
+            occurred_at=self._em(7, 45),
+            validate=False,
+        )
+        self.assertEqual(acao, "avulso_corrigido_turma")
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+        avulso.refresh_from_db()
+        self.assertEqual(avulso.turma, self.turma7)
+        self.assertEqual(avulso.slot, self.slot7)
+
+        # Segunda passada: nada muda, nada duplica.
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"),
+            occurred_at=self._em(7, 45),
+            validate=False,
+        )
         self.assertEqual(acao, "avulso_existente")
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+
+    def test_reprocessamento_vincula_sem_turma_na_janela_oficial(self):
+        # Estado antigo: 09:05 sem turma; híbrida vincula à aula das 08:00.
+        avulso = self._avulso_existente(
+            slot=None,
+            turma=None,
+            quando=self._em(9, 5),
+            chave=f"2002:{self.hoje.isoformat()}:ct:{self.ct.id}:hora:09",
+        )
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"),
+            occurred_at=self._em(9, 5),
+            validate=False,
+        )
+        self.assertEqual(acao, "avulso_vinculado_turma")
         self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
         avulso.refresh_from_db()
         self.assertEqual(avulso.turma, self.turma8)
@@ -337,3 +471,35 @@ class WellhubCheckinAvulsoTests(TestCase):
         texto = saida.getvalue()
         self.assertIn("Avulsos criados: 0", texto)
         self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+
+    def test_recorte_por_data_do_checkin_bate_com_estado_final(self):
+        # Evento gravado no dia seguinte, mas check-in (timestamp) de hoje
+        # 09:05: o recorte --desde/--ate de hoje inclui o evento e o estado
+        # final (filtrado pela data do avulso) mostra o mesmo avulso.
+        self._evento(
+            "evt-atrasado",
+            _payload(
+                "2002",
+                nome="Bia Souza",
+                timestamp=int(self._em(9, 5).timestamp()),
+            ),
+            processed=True,
+            quando=self._em(9, 5) + timedelta(days=1),
+        )
+        saida = StringIO()
+        call_command(
+            "recuperar_checkins_wellhub",
+            "--apply",
+            "--desde",
+            self.hoje.isoformat(),
+            "--ate",
+            self.hoje.isoformat(),
+            stdout=saida,
+        )
+        texto = saida.getvalue()
+        self.assertIn("Eventos de check-in no recorte: 1", texto)
+        self.assertIn("Avulsos criados: 1", texto)
+        self.assertIn("Com turma: 1", texto)
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertEqual(avulso.data, self.hoje)
+        self.assertEqual(avulso.turma, self.turma8)
