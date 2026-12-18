@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 
 const NOMES_MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -280,11 +281,9 @@ function RelatorioPorCentro({ mes, ano }) {
   const tituloOutro = nomeMes(mesComp, anoComp);
 
   return (
-    <section style={{ marginBottom: 36 }}>
-      <h3 style={{ color: COR_MES, marginTop: 0, marginBottom: 8, fontSize: '1.15rem' }}>
-        Financeiro por centro de treinamento — {tituloAtual}
-      </h3>
+    <div>
       <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
+        <strong>{tituloAtual}.</strong>{' '}
         Mensalidades do mês separado pelo centro e pela turma do aluno. A coluna Wellhub diz se
         aquele centro ou aquela turma teve aluno Wellhub no período.
         Quando o aluno está em mais de uma turma do mesmo centro, o valor entra inteiro no centro
@@ -397,10 +396,12 @@ function RelatorioPorCentro({ mes, ano }) {
             </div>
           ))}
 
-          <div style={{ marginTop: 8, marginBottom: 8 }}>
-            <h3 style={{ color: COR_MES, marginTop: 8, marginBottom: 8, fontSize: '1.15rem' }}>
-              Alunos Wellhub — {tituloAtual}
-            </h3>
+          <TopicoExpansivel
+            subtopico
+            titulo={`Alunos Wellhub — ${tituloAtual}`}
+            icone="🏐"
+            descricao="Reservas, presenças e check-ins dos alunos Wellhub no mês."
+          >
             <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
               Cada linha é um aluno Wellhub em uma turma. Reservas canceladas entram na conta.
               Reservas rejeitadas ficam de fora.
@@ -460,12 +461,14 @@ function RelatorioPorCentro({ mes, ano }) {
                 </table>
               </div>
             )}
-          </div>
+          </TopicoExpansivel>
 
-          <div style={{ marginTop: 28 }}>
-            <h3 style={{ color: COR_MES, marginTop: 0, marginBottom: 8, fontSize: '1.15rem' }}>
-              Comparativo entre meses
-            </h3>
+          <TopicoExpansivel
+            subtopico
+            titulo="Comparativo entre meses"
+            icone="📊"
+            descricao="Recebido e Wellhub do mês selecionado contra outro mês."
+          >
             <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
               {tituloAtual} comparado com outro mês. A diferença é o mês selecionado no relatório menos o mês de comparação.
             </p>
@@ -581,10 +584,10 @@ function RelatorioPorCentro({ mes, ano }) {
                 </tbody>
               </table>
             </div>
-          </div>
+          </TopicoExpansivel>
         </>
       )}
-    </section>
+    </div>
   );
 }
 

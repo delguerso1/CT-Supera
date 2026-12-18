@@ -9,11 +9,14 @@ jest.mock('../services/api', () => ({
 }));
 
 // virtual: o Jest do CRA não resolve os exports do react-router-dom v7.
+// navigate estável: uma função nova a cada render recarregaria o dashboard.
+const mockNavigate = jest.fn();
+const mockSetSearchParams = jest.fn();
 jest.mock(
   'react-router-dom',
   () => ({
-    useNavigate: () => jest.fn(),
-    useSearchParams: () => [new URLSearchParams(), jest.fn()],
+    useNavigate: () => mockNavigate,
+    useSearchParams: () => [new URLSearchParams(), mockSetSearchParams],
   }),
   { virtual: true }
 );
@@ -99,4 +102,15 @@ test('Receita Mensal aparece só na aba Relatórios', async () => {
   expect(screen.getByText('Relatórios existentes')).toBeInTheDocument();
   expect(screen.queryByText('Precisa de atenção')).not.toBeInTheDocument();
   expect(screen.queryByText('Ocupação das turmas')).not.toBeInTheDocument();
+
+  // Receita Mensal é o primeiro tópico da aba e já vem expandido;
+  // dá para retrair e reexpandir pelo cabeçalho.
+  const cabecalho = screen.getByRole('button', { name: /Receita Mensal/ });
+  expect(cabecalho).toHaveAttribute('aria-expanded', 'true');
+  expect(await screen.findByText('dez/26')).toBeVisible();
+  fireEvent.click(cabecalho);
+  expect(cabecalho).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByText('dez/26')).not.toBeVisible();
+  fireEvent.click(cabecalho);
+  expect(screen.getByText('dez/26')).toBeVisible();
 });

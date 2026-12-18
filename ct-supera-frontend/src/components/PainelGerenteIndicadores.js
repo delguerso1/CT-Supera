@@ -205,7 +205,13 @@ function formatBRLCompact(value) {
   return formatBRL(numero);
 }
 
-export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'dashboard' }) {
+export default function PainelGerenteIndicadores({
+  onAbrirSecao,
+  variante = 'dashboard',
+  // Na aba Relatórios a Receita vive dentro de um TopicoExpansivel, que já
+  // mostra título/card — aqui só o gráfico, sem duplicar.
+  ocultarTitulo = false,
+}) {
   const mostrarReceita = variante === 'relatorios';
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
@@ -289,10 +295,15 @@ export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'das
   ];
 
   const painelReceita = (
-    <section style={styles.cardFull} aria-label="Receita Mensal">
-      <h3 style={styles.title}>
-        <span aria-hidden="true">💵</span> Receita Mensal
-      </h3>
+    <section
+      style={ocultarTitulo ? undefined : styles.cardFull}
+      aria-label="Receita Mensal"
+    >
+      {!ocultarTitulo && (
+        <h3 style={styles.title}>
+          <span aria-hidden="true">💵</span> Receita Mensal
+        </h3>
+      )}
       <p style={styles.subtitle}>
         Mensalidades pagas nos últimos 6 meses · total de{' '}
         {formatBRL(dados.receita_total_6_meses)}
