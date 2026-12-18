@@ -10,7 +10,8 @@ sistema — sem migração de banco e sem mudança de regra de negócio:
   em ``PainelGerenteAPIView`` para contar mensalidades pagas do mês.
 - Ocupação das turmas: ``Turma.capacidade_maxima`` x alunos ativos vinculados
   (``ativo=True``, mesmo critério do ``TurmaSerializer``). Capacidade 0 significa
-  "capacidade não definida": sem percentual e sem vagas calculadas.
+  "capacidade não definida": sem percentual e sem vagas calculadas. Turmas sem
+  nenhum aluno ativo ficam escondidas da lista (pedido do Renato em 2026-12-18).
 - Precisa de atenção: contadores que já existiam espalhados (mensalidades
   atrasadas, pré-cadastros pendentes, PAR-Q/contrato pendente, turmas cheias).
 """
@@ -105,6 +106,10 @@ def _ocupacao_turmas():
                 "alunos", filter=Q(alunos__ativo=True), distinct=True
             )
         )
+        # Turma sem aluno ativo não aparece na ocupação. Turma cheia tem
+        # alunos >= capacidade > 0, então o contador de turmas cheias do
+        # "Precisa de atenção" não muda.
+        .filter(alunos_ativos_count__gt=0)
         .order_by("ct__nome", "horario", "id")
     )
     ocupacao = []

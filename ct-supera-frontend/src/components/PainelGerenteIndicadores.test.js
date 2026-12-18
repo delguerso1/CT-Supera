@@ -85,6 +85,47 @@ test('Relatórios: só Receita Mensal, sem atenção nem ocupação', async () =
   expect(api.get).toHaveBeenCalledWith('funcionarios/painel-gerente/indicadores/');
 });
 
+test('Dashboard: turma sem alunos fica escondida da ocupação', async () => {
+  api.get.mockResolvedValue({
+    data: {
+      ...dados,
+      ocupacao_turmas: [
+        ...dados.ocupacao_turmas,
+        {
+          id: 3,
+          ct_nome: 'Vazia',
+          dias_semana: ['Quarta-feira'],
+          horario: '07:00',
+          capacidade_maxima: 10,
+          capacidade_definida: true,
+          alunos_ativos: 0,
+          vagas_disponiveis: 10,
+          percentual_ocupacao: 0,
+          cheia: false,
+        },
+      ],
+    },
+  });
+  render(<PainelGerenteIndicadores variante="dashboard" onAbrirSecao={jest.fn()} />);
+
+  expect(await screen.findByText('Ocupação das turmas')).toBeInTheDocument();
+  expect(screen.queryByText(/Vazia/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/07:00/)).not.toBeInTheDocument();
+  // Turmas com alunos continuam, inclusive capacidade não definida.
+  expect(screen.getByText('Cheia')).toBeInTheDocument();
+  expect(screen.getByText('capacidade não definida')).toBeInTheDocument();
+});
+
+test('Dashboard: nenhuma turma com alunos mostra estado vazio', async () => {
+  api.get.mockResolvedValue({ data: { ...dados, ocupacao_turmas: [] } });
+  render(<PainelGerenteIndicadores variante="dashboard" onAbrirSecao={jest.fn()} />);
+
+  expect(
+    await screen.findByText('Nenhuma turma com alunos cadastrados.')
+  ).toBeInTheDocument();
+  expect(screen.getByText('Precisa de atenção')).toBeInTheDocument();
+});
+
 test('falha da API no Dashboard mostra aviso sem quebrar a tela', async () => {
   api.get.mockRejectedValue(new Error('rede'));
   render(<PainelGerenteIndicadores variante="dashboard" onAbrirSecao={jest.fn()} />);

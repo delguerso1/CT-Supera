@@ -205,7 +205,13 @@ function formatBRLCompact(value) {
   return formatBRL(numero);
 }
 
-export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'dashboard' }) {
+export default function PainelGerenteIndicadores({
+  onAbrirSecao,
+  variante = 'dashboard',
+  // Na aba Relatórios a Receita vive dentro de um TopicoExpansivel, que já
+  // mostra título/card — aqui só o gráfico, sem duplicar.
+  ocultarTitulo = false,
+}) {
   const mostrarReceita = variante === 'relatorios';
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
@@ -250,7 +256,10 @@ export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'das
   }
 
   const receita = Array.isArray(dados.receita_mensal) ? dados.receita_mensal : [];
-  const ocupacao = Array.isArray(dados.ocupacao_turmas) ? dados.ocupacao_turmas : [];
+  // Turmas sem alunos ficam escondidas (o backend já filtra; aqui é defesa).
+  const ocupacao = (
+    Array.isArray(dados.ocupacao_turmas) ? dados.ocupacao_turmas : []
+  ).filter((turma) => Number(turma.alunos_ativos) > 0);
   const atencao = dados.precisa_atencao || {};
   const maiorReceita = Math.max(...receita.map((mes) => Number(mes.total) || 0), 0);
 
@@ -286,10 +295,15 @@ export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'das
   ];
 
   const painelReceita = (
-    <section style={styles.cardFull} aria-label="Receita Mensal">
-      <h3 style={styles.title}>
-        <span aria-hidden="true">💵</span> Receita Mensal
-      </h3>
+    <section
+      style={ocultarTitulo ? undefined : styles.cardFull}
+      aria-label="Receita Mensal"
+    >
+      {!ocultarTitulo && (
+        <h3 style={styles.title}>
+          <span aria-hidden="true">💵</span> Receita Mensal
+        </h3>
+      )}
       <p style={styles.subtitle}>
         Mensalidades pagas nos últimos 6 meses · total de{' '}
         {formatBRL(dados.receita_total_6_meses)}
@@ -368,7 +382,7 @@ export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'das
         Alunos ativos por turma em relação à capacidade cadastrada.
       </p>
       {ocupacao.length === 0 ? (
-        <p style={styles.noData}>Nenhuma turma ativa cadastrada.</p>
+        <p style={styles.noData}>Nenhuma turma com alunos cadastrados.</p>
       ) : (
         <div style={styles.occupancyList}>
           {ocupacao.map((turma) => (

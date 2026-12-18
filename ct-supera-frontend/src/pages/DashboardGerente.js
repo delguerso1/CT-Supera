@@ -9,6 +9,7 @@ import CadastroTurmas from '../pages/CadastroTurmas';
 import GerenciarCandidaturasTrabalho from '../pages/GerenciarCandidaturasTrabalho';
 import GerenciarCadastrosWellhub from '../pages/GerenciarCadastrosWellhub';
 import PainelGerenteIndicadores from '../components/PainelGerenteIndicadores';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 // Nova UI somente do gerente: CSS escopado em .gerente-ui (raiz deste
 // dashboard). Aluno/professor não recebem a classe nem são alterados.
 import './DashboardGerente.css';
@@ -1486,8 +1487,17 @@ function DashboardGerente({ user }) {
         <span>📑</span>
         Relatórios
       </h2>
-      {/* Receita Mensal (6 meses) no topo da aba Relatórios. */}
-      <PainelGerenteIndicadores variante="relatorios" />
+      {/* Aba Relatórios em tópicos expansíveis (Renato, 2026-12-18):
+          Receita Mensal é o primeiro tópico e já vem expandido; os demais
+          (dentro de RelatoriosGerente) começam retraídos. */}
+      <TopicoExpansivel
+        titulo="Receita Mensal"
+        icone="💵"
+        descricao="Mensalidades pagas nos últimos 6 meses"
+        inicialmenteAberto
+      >
+        <PainelGerenteIndicadores variante="relatorios" ocultarTitulo />
+      </TopicoExpansivel>
       <RelatoriosGerente user={user} />
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
 import { downloadPdfRelatorioAlunos, downloadPdfRelatorioFinanceiro, downloadPdfRelatorioWellhub, downloadPdfRelatorioExAlunosPendencias } from '../utils/relatoriosPdf';
 import RelatorioPorCentro from './RelatorioPorCentro';
+import TopicoExpansivel from '../components/TopicoExpansivel';
 import { formatApiDateDisplay, formatApiDateTimeDisplay } from '../utils/dateApi';
 
 const NOMES_MESES = [
@@ -486,23 +487,12 @@ function RelatoriosGerente({ user }) {
   }
 
   return (
-    <div
-      style={{
-        background: '#fff',
-        padding: 24,
-        borderRadius: 8,
-        width: '100%',
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-      }}
-    >
-      <section style={{ marginBottom: 36 }}>
-        <h3 style={{ color: '#1F6C86', marginTop: 0, marginBottom: 8, fontSize: '1.15rem' }}>
-          Relatório mensal — {NOMES_MESES[mes - 1] || mes} {ano}
-        </h3>
-        <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
-          Resumo do mês na tela. Os PDFs abaixo usam o mesmo período.
-        </p>
+    <div style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+      <TopicoExpansivel
+        titulo={`Relatório mensal — ${NOMES_MESES[mes - 1] || mes} ${ano}`}
+        icone="🗓️"
+        descricao="Resumo do mês na tela. O mês/ano escolhido aqui vale também para o relatório por centro e para os PDFs."
+      >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', marginBottom: 16 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             Mês:
@@ -619,10 +609,13 @@ function RelatoriosGerente({ user }) {
               )}
             </div>
 
-            <div style={{ marginBottom: 20, overflowX: 'auto' }}>
-              <h4 style={{ margin: '0 0 8px', color: '#37474f' }}>
-                Alunos inadimplentes com presença confirmada pelo professor
-              </h4>
+            <TopicoExpansivel
+              subtopico
+              inicialmenteAberto
+              titulo="Alunos inadimplentes com presença confirmada pelo professor"
+              icone="⚠️"
+            >
+            <div style={{ overflowX: 'auto' }}>
               <p style={{ margin: '0 0 10px', fontSize: 13, color: '#607d8b' }}>
                 Mensalidade atrasada e presença confirmada pelo professor no mês selecionado.
                 {loadingAtrasos ? ' Carregando indicadores financeiros…' : ''}
@@ -654,10 +647,16 @@ function RelatoriosGerente({ user }) {
                 </table>
               )}
             </div>
+            </TopicoExpansivel>
 
             {exAlunosPendencias && (
-              <div style={{ marginBottom: 20, overflowX: 'auto' }}>
-                <h4 style={{ margin: '0 0 8px', color: '#37474f' }}>Pendências de ex-alunos (situação atual)</h4>
+              <TopicoExpansivel
+                subtopico
+                inicialmenteAberto
+                titulo="Pendências de ex-alunos (situação atual)"
+                icone="🧾"
+              >
+              <div style={{ overflowX: 'auto' }}>
                 <p style={{ margin: '0 0 10px', fontSize: 13, color: '#607d8b' }}>
                   {exAlunosPendencias.total_ex_alunos ?? 0} ex-aluno(s) · {exAlunosPendencias.total_parcelas ?? 0} parcela(s)
                   em aberto · total {formatarMoeda(exAlunosPendencias.valor_total)}
@@ -693,6 +692,7 @@ function RelatoriosGerente({ user }) {
                   <p style={{ margin: 0, color: '#888' }}>Nenhuma pendência de ex-aluno.</p>
                 )}
               </div>
+              </TopicoExpansivel>
             )}
 
             {Array.isArray(dashMensal.desistencias_alunos) && dashMensal.desistencias_alunos.length > 0 && (
@@ -710,17 +710,24 @@ function RelatoriosGerente({ user }) {
             )}
           </>
         )}
-      </section>
+      </TopicoExpansivel>
 
-      <RelatorioPorCentro mes={mes} ano={ano} />
+      <TopicoExpansivel
+        titulo="Financeiro por centro de treinamento"
+        icone="🏢"
+        descricao="Mensalidades do mês separadas por centro e por turma, com Wellhub e comparação com outro mês."
+      >
+        <RelatorioPorCentro mes={mes} ano={ano} />
+      </TopicoExpansivel>
 
-      <section style={{ marginBottom: 32 }}>
-        <h3 style={{ color: '#1F6C86', marginTop: 0, marginBottom: 8, fontSize: '1.15rem' }}>
-          Exportar PDF
-        </h3>
+      <TopicoExpansivel
+        titulo="Exportar PDF"
+        icone="📄"
+        descricao="Alunos, financeiro, Wellhub e pendências de ex-alunos em PDF."
+      >
         <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
           O PDF de alunos agrupa por Centro de Treinamento e turma. O financeiro e o Wellhub usam o{' '}
-          <strong>mês e ano</strong> selecionados acima. As pendências de ex-alunos mostram a situação atual
+          <strong>mês e ano</strong> selecionados no Relatório mensal. As pendências de ex-alunos mostram a situação atual
           (parcelas em aberto de quem já encerrou o contrato).
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
@@ -793,12 +800,13 @@ function RelatoriosGerente({ user }) {
             {relatorioGerando ? 'Gerando…' : 'Pendências de ex-alunos'}
           </button>
         </div>
-      </section>
+      </TopicoExpansivel>
 
-      <section>
-        <h3 style={{ color: '#1F6C86', marginTop: 0, marginBottom: 8, fontSize: '1.15rem' }}>
-          Presenças e observações do professor
-        </h3>
+      <TopicoExpansivel
+        titulo="Presenças e observações do professor"
+        icone="✅"
+        descricao="Lista de presenças por período e observação interna da aula por turma."
+      >
         <p style={{ margin: '0 0 12px', fontSize: 14, color: '#455a64', lineHeight: 1.45 }}>
           Gere a lista por período. Selecione uma turma para ler a <strong>observação interna</strong> da aula (mesma
           data do relatório ou outra). O aviso de <strong>mensalidade atrasada</strong> (lista, etiqueta na tabela e
@@ -1105,7 +1113,7 @@ function RelatoriosGerente({ user }) {
             </div>
           </>
         )}
-      </section>
+      </TopicoExpansivel>
     </div>
   );
 }
