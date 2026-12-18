@@ -233,7 +233,7 @@ class RegistrarPresencaAPIView(APIView):
                     precadastro_ids.append(int(s.replace('precadastro_', '')))
                 except ValueError:
                     pass
-            elif s.startswith('wellhub_'):
+            elif s.startswith('wellhub_') and not s.startswith('wellhub_avulso_'):
                 try:
                     wellhub_presentes_ids.append(int(s.replace('wellhub_', '')))
                 except ValueError:
@@ -254,7 +254,7 @@ class RegistrarPresencaAPIView(APIView):
                     precadastro_falta_ids.append(int(s.replace('precadastro_', '')))
                 except ValueError:
                     pass
-            elif s.startswith('wellhub_'):
+            elif s.startswith('wellhub_') and not s.startswith('wellhub_avulso_'):
                 try:
                     wellhub_falta_ids.append(int(s.replace('wellhub_', '')))
                 except ValueError:
