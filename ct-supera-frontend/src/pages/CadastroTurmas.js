@@ -41,6 +41,9 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
   });
   const [editId, setEditId] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  // Cada abertura do formulário remonta o tópico expandido: se o gerente
+  // recolheu o formulário e clica em Editar/Adicionar, ele reabre visível.
+  const [formTopicoKey, setFormTopicoKey] = useState(0);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [centroNome, setCentroNome] = useState('');
@@ -209,6 +212,7 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
       ct: turma.ct?.id || turma.ct || centroId,
     });
     setEditId(turma.id);
+    setFormTopicoKey((valor) => valor + 1);
     setShowForm(true);
     setError('');
     setSuccess('');
@@ -239,6 +243,7 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
       ct: centroId,
     });
     setEditId(null);
+    setFormTopicoKey((valor) => valor + 1);
     setShowForm(true);
     setError('');
     setSuccess('');
@@ -526,6 +531,7 @@ function CadastroTurmas({ centroId, styles, onVoltar }) {
 
       {showForm && (
         <TopicoExpansivel
+          key={formTopicoKey}
           titulo={editId ? 'Editar turma' : 'Nova turma'}
           icone="✏️"
           descricao="Dados da turma"
