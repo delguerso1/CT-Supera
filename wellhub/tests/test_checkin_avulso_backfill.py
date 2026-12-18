@@ -160,6 +160,19 @@ class WellhubCheckinAvulsoTests(TestCase):
         self.assertEqual(avulso.data, self.hoje)
 
     @patch("wellhub.services.checkins.WellhubClient")
+    def test_timestamp_epoch_no_payload(self, mock_cls):
+        # Produção: timestamp epoch (segundos). Django 5 não tem timezone.utc.
+        self._mock_client(mock_cls)
+        payload = _payload(
+            "2002", nome="Bia Souza", timestamp=int(self._em(8, 7).timestamp())
+        )
+        acao, _ = handle_checkin_occurred(payload)
+        self.assertEqual(acao, "avulso_criado")
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertEqual(avulso.turma, self.turma8)
+        self.assertEqual(avulso.data, self.hoje)
+
+    @patch("wellhub.services.checkins.WellhubClient")
     def test_checkin_fora_da_janela_sem_turma_inferida(self, mock_cls):
         self._mock_client(mock_cls)
         acao, _ = handle_checkin_occurred(
