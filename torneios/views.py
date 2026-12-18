@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from usuarios.permissions import IsStaffCT
 
-from .models import FotoPodio, Placar
+from .models import EventoTorneio, FotoPodio, Placar
 
 
 def _serializar(placar):
@@ -125,3 +125,65 @@ class FotosPodioAPIView(APIView):
             defaults={"foto": arquivo, "atualizado_por": request.user},
         )
         return Response(_serializar_foto(foto, request))
+
+
+def _serializar_evento(evento):
+    return {
+        "id": evento.id,
+        "nome": evento.nome,
+        "data": evento.data.isoformat(),
+        "ano": evento.data.year,
+        "descricao": evento.descricao,
+        "status": evento.status,
+        "status_display": evento.get_status_display(),
+    }
+
+
+class EventosTorneioAPIView(APIView):
+    """Lista pública de torneios anunciados por ano; cadastro só do gerente."""
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        from usuarios.permissions import IsGerente
+
+        return [IsGerente()]
+
+    def get(self, request):
+        eventos = EventoTorneio.objects.exclude(status="cancelado")
+        ano = request.query_params.get("ano")
+        if ano:
+            try:
+                eventos = eventos.filter(data__year=int(ano))
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Ano inválido."}, status=status.HTTP_400_BAD_REQUEST
+                )
+        return Response([_serializar_evento(e) for e in eventos])
+
+    def post(self, request):
+        from datetime import date as _date
+
+        nome = str(request.data.get("nome") or "").strip()
+        try:
+            data_evento = _date.fromisoformat(str(request.data.get("data"))[:10])
+        except (TypeError, ValueError):
+            data_evento = None
+        status_evento = str(request.data.get("status") or "anunciado")
+        if not nome or data_evento is None:
+            return Response(
+                {"detail": "Nome e data do torneio são obrigatórios."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if status_evento not in dict(EventoTorneio.STATUS_CHOICES):
+            return Response(
+                {"detail": "Status inválido."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        evento = EventoTorneio.objects.create(
+            nome=nome,
+            data=data_evento,
+            descricao=str(request.data.get("descricao") or "").strip(),
+            status=status_evento,
+            criado_por=request.user,
+        )
+        return Response(_serializar_evento(evento), status=status.HTTP_201_CREATED)

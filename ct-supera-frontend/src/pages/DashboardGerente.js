@@ -10,6 +10,7 @@ import GerenciarCandidaturasTrabalho from '../pages/GerenciarCandidaturasTrabalh
 import GerenciarCadastrosWellhub from '../pages/GerenciarCadastrosWellhub';
 import PainelGerenteIndicadores from '../components/PainelGerenteIndicadores';
 import TopicoExpansivel from '../components/TopicoExpansivel';
+import DesafioGerente from '../components/DesafioGerente';
 // Nova UI somente do gerente: CSS escopado em .gerente-ui (raiz deste
 // dashboard). Aluno/professor não recebem a classe nem são alterados.
 import './DashboardGerente.css';
@@ -1578,6 +1579,7 @@ function DashboardGerente({ user }) {
     centros: ['Centros de Treinamento', 'Estrutura, turmas e ocupação.'],
     relatorios: ['Relatórios', 'Receita mensal, relatórios em PDF, presenças e observações.'],
     financeiro: ['Controle Financeiro', 'Mensalidades, cobranças e recebimentos.'],
+    pontuacao: ['Desafio CT Supera', 'Pontuação, rankings, torneios e prêmios.'],
   };
   const [tituloSecao, subtituloSecao] =
     cabecalhosSecao[activeSection] || cabecalhosSecao.dashboard;
@@ -1699,6 +1701,18 @@ function DashboardGerente({ user }) {
             <span style={styles.menuIcon}>💰</span>
             <span style={styles.menuItemLabel}>Controle Financeiro</span>
           </div>
+          <div
+            className="gerente-menu-item"
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'pontuacao' && styles.activeMenuItem)
+            }}
+            onClick={() => setActiveSection('pontuacao')}
+            title="Desafio CT Supera: pontuação, rankings e torneios"
+          >
+            <span style={styles.menuIcon}>🏆</span>
+            <span style={styles.menuItemLabel}>Desafio CT Supera</span>
+          </div>
         </nav>
 
         <div className="gerente-profile" style={styles.profileSection}>
@@ -1754,6 +1768,7 @@ function DashboardGerente({ user }) {
           {activeSection === 'centros' && renderCentros()}
           {activeSection === 'relatorios' && renderRelatorios()}
           {activeSection === 'financeiro' && renderFinanceiro()}
+          {activeSection === 'pontuacao' && <DesafioGerente />}
         </div>
       </div>
 

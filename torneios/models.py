@@ -43,3 +43,37 @@ class FotoPodio(models.Model):
 
     def __str__(self):
         return f"{self.categoria} · {self.posicao}º lugar"
+
+
+class EventoTorneio(models.Model):
+    """Torneio anunciado pelo gerente (ex.: próximos torneios de 2027).
+
+    Aparece na lista pública da aba de torneios do ano correspondente e pode
+    ser referenciado no lançamento de participação/pódio da pontuação.
+    """
+
+    STATUS_CHOICES = [
+        ("anunciado", "Anunciado"),
+        ("inscricoes_abertas", "Inscrições abertas"),
+        ("realizado", "Realizado"),
+        ("cancelado", "Cancelado"),
+    ]
+
+    nome = models.CharField(max_length=160)
+    data = models.DateField()
+    descricao = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default="anunciado")
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="eventos_torneio_criados",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["data", "id"]
+        verbose_name = "Evento de torneio"
+        verbose_name_plural = "Eventos de torneio"
+
+    def __str__(self):
+        return f"{self.nome} ({self.data})"

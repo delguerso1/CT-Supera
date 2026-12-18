@@ -1480,6 +1480,7 @@ function DashboardProfessor({ user }) {
               <p style={{ fontSize: '13px', color: '#666', marginBottom: '12px', lineHeight: 1.45 }}>
                 💡 O check-in no app é feito pelo aluno. Aqui você confirma quem compareceu à aula; pode marcar
                 presença mesmo sem check-in no app (ex.: sem celular ou inadimplente).
+                No Desafio CT Supera, confirmar presença vale 2 pontos ao aluno (7 com o check-in dele).
               </p>
               <div style={{ marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid #eee' }}>
                 <h4 style={{ margin: '0 0 8px 0', fontSize: '15px' }}>Observação da aula (interna)</h4>

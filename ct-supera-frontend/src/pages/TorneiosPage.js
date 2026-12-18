@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import DesafioAnoPublico from '../components/DesafioAnoPublico';
 import { BANNER_DEVRA_DESKTOP, BANNER_DEVRA_MOBILE } from './bannerDevra';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
@@ -254,7 +256,7 @@ function soltarConfetes() {
   requestAnimationFrame(animar);
 }
 
-function TorneiosPage() {
+function MaratonaSupera2026() {
   const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
   const [aba, setAba] = useState('duplas');
   const categoria = CATEGORIAS.find((item) => item.nome === categoriaNome) || CATEGORIAS[0];
@@ -387,7 +389,6 @@ function TorneiosPage() {
 
   return (
     <div className="torneios-page">
-      <Seo {...PAGE_META.torneios} />
 
       <header className="torneios-hero">
         <div className="torneios-hero__inner">
@@ -743,4 +744,91 @@ function TorneiosPage() {
   );
 }
 
-export default TorneiosPage;
+
+
+// Filtro por ano da aba de torneios (Renato, 2026-12-18):
+// - 2026: Maratona CT Supera existente, sem alteração de conteúdo/comportamento.
+// - 2027 em diante: Desafio CT Supera do ano (ranking, próximos torneios, regras).
+// Extensível: anos futuros entram automaticamente no seletor.
+const ANO_MARATONA = 2026;
+const ANO_DESAFIO_INICIAL = 2027;
+
+function anosDisponiveis() {
+  const anoAtual = new Date().getFullYear();
+  const ultimo = Math.max(ANO_DESAFIO_INICIAL, anoAtual);
+  const anos = [];
+  for (let ano = ANO_MARATONA; ano <= ultimo; ano += 1) anos.push(ano);
+  return anos;
+}
+
+function anoPadrao() {
+  const anos = anosDisponiveis();
+  const anoAtual = new Date().getFullYear();
+  if (anos.includes(anoAtual)) return anoAtual;
+  return anoAtual < ANO_MARATONA ? ANO_MARATONA : anos[anos.length - 1];
+}
+
+export default function TorneiosPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const anos = anosDisponiveis();
+  const anoParam = Number(searchParams.get('ano'));
+  const ano = anos.includes(anoParam) ? anoParam : anoPadrao();
+
+  const selecionarAno = (novoAno) => {
+    setSearchParams({ ano: String(novoAno) }, { replace: true });
+  };
+
+  return (
+    <div className="torneios-anos">
+      <Seo {...PAGE_META.torneios} />
+      <nav
+        aria-label="Ano dos torneios"
+        style={{
+          display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center',
+          padding: '14px 16px 4px', backgroundColor: '#f5f7fa',
+        }}
+      >
+        {anos.map((opcao) => (
+          <button
+            key={opcao}
+            type="button"
+            aria-pressed={ano === opcao}
+            onClick={() => selecionarAno(opcao)}
+            style={{
+              padding: '9px 20px', borderRadius: '999px', cursor: 'pointer',
+              font: 'inherit', fontWeight: 700,
+              border: '1px solid #1a7591',
+              backgroundColor: ano === opcao ? '#1a7591' : 'white',
+              color: ano === opcao ? 'white' : '#0d4256',
+            }}
+          >
+            {opcao}
+          </button>
+        ))}
+      </nav>
+
+      {ano === ANO_MARATONA ? (
+        <MaratonaSupera2026 />
+      ) : (
+        <div className="torneios-page">
+          <header className="torneios-hero">
+            <div className="torneios-hero__inner">
+              <p className="torneios-hero__kicker">Pontuação anual dos alunos</p>
+              <div className="torneios-hero__row">
+                <div>
+                  <h1>Desafio CT Supera {ano}</h1>
+                  <p className="torneios-hero__local">
+                    Check-in, presença, mensalidade em dia e torneios valendo pontos o ano todo
+                  </p>
+                </div>
+              </div>
+            </div>
+          </header>
+          <main style={{ maxWidth: '880px', margin: '0 auto', padding: '20px 16px 40px' }}>
+            <DesafioAnoPublico ano={ano} />
+          </main>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'financeiro',
     'wellhub',
     'torneios',
+    'pontuacao.apps.PontuacaoConfig',
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',
@@ -341,3 +342,7 @@ CACHES = {
         'OPTIONS': {'MAX_ENTRIES': 10000},  # teto alto: limpeza não apaga contador de throttle nem chave de mensalidades
     }
 }
+
+# Temporada da competição de pontuação (Desafio CT Supera). Sem retroativo:
+# só fatos deste ano pontuam.
+PONTUACAO_ANO = 2027

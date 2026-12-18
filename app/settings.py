@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     'financeiro',
     'wellhub',
     'torneios',
+    'pontuacao.apps.PontuacaoConfig',
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',
@@ -340,3 +341,6 @@ WELLHUB_WEBHOOK_SECRET = os.getenv('WELLHUB_WEBHOOK_SECRET', '')
 WELLHUB_PRODUCT_ID = int(os.getenv('WELLHUB_PRODUCT_ID', '1') or '1')
 WELLHUB_HTTP_TIMEOUT = int(os.getenv('WELLHUB_HTTP_TIMEOUT', '30') or '30')
 WELLHUB_HTTP_MAX_RETRIES = int(os.getenv('WELLHUB_HTTP_MAX_RETRIES', '2') or '2')
+# Temporada da competição de pontuação (Desafio CT Supera). Sem retroativo:
+# só fatos deste ano pontuam.
+PONTUACAO_ANO = 2027
