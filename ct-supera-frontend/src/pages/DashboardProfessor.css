@@ -13,6 +13,8 @@
   color-scheme: only light;
   background: #eef3f4;
   color: #12262e;
+  /* .App centraliza texto; o painel do professor é alinhado à esquerda. */
+  text-align: left;
   font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
 }
