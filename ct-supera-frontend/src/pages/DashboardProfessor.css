@@ -88,6 +88,66 @@
   color: #12262e;
 }
 
+/* Tabela de turmas: sem coluna de professores e sem rolagem lateral para
+   alcançar "Registrar Presença" (pedido do Renato em 2026-12-18). A tabela
+   usa layout fixo com larguras proporcionais; textos e o botão quebram
+   dentro da própria coluna em telas estreitas. Os !important abaixo vencem
+   as regras globais mobile de responsive.css (.table com min-width de
+   500/600px e células nowrap), que forçavam a rolagem lateral. */
+.professor-ui .professor-turmas-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  table-layout: fixed;
+}
+
+.professor-ui .professor-turmas-table th,
+.professor-ui .professor-turmas-table td {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: middle;
+}
+
+.professor-ui .professor-registrar-presenca {
+  max-width: 100%;
+  white-space: normal !important;
+  line-height: 1.2;
+}
+
+@media (max-width: 640px) {
+  .professor-ui .professor-turmas-table-wrap {
+    margin: 0 -12px !important;
+    width: auto !important;
+  }
+
+  .professor-ui .professor-turmas-table th,
+  .professor-ui .professor-turmas-table td {
+    padding: 8px 4px !important;
+    font-size: 12px;
+  }
+
+  .professor-ui .professor-turmas-table th {
+    letter-spacing: 0.01em;
+  }
+
+  .professor-ui .professor-registrar-presenca {
+    padding: 7px 6px !important;
+    font-size: 12px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .professor-ui .professor-turmas-table th,
+  .professor-ui .professor-turmas-table td {
+    padding: 7px 3px !important;
+    font-size: 11.5px;
+  }
+
+  .professor-ui .professor-turmas-table th {
+    font-size: 10.5px;
+  }
+}
+
 /* Primeiro KPI em destaque, como na prévia. */
 .professor-ui .professor-stats > div:first-child {
   background-color: #e3eff3 !important;

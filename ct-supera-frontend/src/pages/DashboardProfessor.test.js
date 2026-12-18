@@ -104,6 +104,14 @@ test('Minhas Turmas: escolher centro, ver turma e abrir presença/observação',
     screen.getByRole('button', { name: /Turmas do Centro: Centro Itaipuaçu/ })
   ).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByText('19:00')).toBeVisible();
+  // Sem coluna de professores: a tabela fica mais estreita e o botão
+  // Registrar Presença é alcançável sem rolagem lateral.
+  expect(
+    screen.queryByRole('columnheader', { name: 'Professor' })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('columnheader', { name: 'Turma' })).toBeVisible();
+  expect(screen.getByRole('columnheader', { name: 'Ações' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Registrar Presença' })).toBeVisible();
 
   fireEvent.click(screen.getByRole('button', { name: 'Registrar Presença' }));
   expect(await screen.findByText('Ana Aluna')).toBeVisible();
