@@ -182,9 +182,20 @@ class PainelGerenteIndicadoresTests(TestCase):
         # Turma inativa não aparece.
         Turma.objects.create(ct=ct, horario=time(21, 0), capacidade_maxima=5, ativo=False)
 
+        # Turmas sem alunos ativos ficam escondidas: vazia e só com inativo.
+        vazia = Turma.objects.create(
+            ct=ct, horario=time(7, 0), capacidade_maxima=10, ativo=True
+        )
+        so_inativo = Turma.objects.create(
+            ct=ct, horario=time(8, 0), capacidade_maxima=10, ativo=True
+        )
+        so_inativo.alunos.add(inativo)
+
         data = self._get_como_gerente()
         por_id = {t["id"]: t for t in data["ocupacao_turmas"]}
         self.assertEqual(len(por_id), 3)
+        self.assertNotIn(vazia.id, por_id)
+        self.assertNotIn(so_inativo.id, por_id)
 
         turma_cheia = por_id[cheia.id]
         self.assertEqual(turma_cheia["alunos_ativos"], 2)  # inativo não conta
@@ -205,6 +216,15 @@ class PainelGerenteIndicadoresTests(TestCase):
         self.assertFalse(turma_sem["cheia"])
 
         self.assertEqual(data["precisa_atencao"]["turmas_cheias"], 1)
+
+    def test_ocupacao_vazia_quando_nenhuma_turma_tem_alunos(self):
+        ct = CentroDeTreinamento.objects.create(nome="Praia")
+        Turma.objects.create(ct=ct, horario=time(18, 0), capacidade_maxima=10, ativo=True)
+        Turma.objects.create(ct=ct, horario=time(19, 0), capacidade_maxima=0, ativo=True)
+
+        data = self._get_como_gerente()
+        self.assertEqual(data["ocupacao_turmas"], [])
+        self.assertEqual(data["precisa_atencao"]["turmas_cheias"], 0)
 
     # ---------- precisa de atenção ----------
 

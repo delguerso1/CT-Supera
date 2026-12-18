@@ -250,7 +250,10 @@ export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'das
   }
 
   const receita = Array.isArray(dados.receita_mensal) ? dados.receita_mensal : [];
-  const ocupacao = Array.isArray(dados.ocupacao_turmas) ? dados.ocupacao_turmas : [];
+  // Turmas sem alunos ficam escondidas (o backend já filtra; aqui é defesa).
+  const ocupacao = (
+    Array.isArray(dados.ocupacao_turmas) ? dados.ocupacao_turmas : []
+  ).filter((turma) => Number(turma.alunos_ativos) > 0);
   const atencao = dados.precisa_atencao || {};
   const maiorReceita = Math.max(...receita.map((mes) => Number(mes.total) || 0), 0);
 
@@ -368,7 +371,7 @@ export default function PainelGerenteIndicadores({ onAbrirSecao, variante = 'das
         Alunos ativos por turma em relação à capacidade cadastrada.
       </p>
       {ocupacao.length === 0 ? (
-        <p style={styles.noData}>Nenhuma turma ativa cadastrada.</p>
+        <p style={styles.noData}>Nenhuma turma com alunos cadastrados.</p>
       ) : (
         <div style={styles.occupancyList}>
           {ocupacao.map((turma) => (
