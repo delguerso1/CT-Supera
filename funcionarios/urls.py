@@ -1,4 +1,5 @@
 from django.urls import path
+from .painel_gerente_indicadores import PainelGerenteIndicadoresAPIView
 from .views import (
     RegistrarPresencaAPIView, PainelProfessorAPIView, AtualizarDadosProfessorAPIView,
     AtualizarDadosGerenteAPIView, PainelGerenteAPIView, ListaAlunosInativosPainelAPIView,
@@ -18,6 +19,7 @@ urlpatterns = [
     path('atualizar-dados-gerente/', AtualizarDadosGerenteAPIView.as_view(), name='atualizar_dados_gerente_api'),
     path('painel-gerente/', PainelGerenteAPIView.as_view(), name='painel_gerente_api'),
     path('painel-gerente/alunos-inativos/', ListaAlunosInativosPainelAPIView.as_view(), name='lista_alunos_inativos_painel_api'),
+    path('painel-gerente/indicadores/', PainelGerenteIndicadoresAPIView.as_view(), name='painel_gerente_indicadores_api'),
     path('listar-precadastros/', ListarPrecadastrosAPIView.as_view(), name='listar_precadastros_api'),
     path('converter-precadastro/<int:precadastro_id>/', ConverterPrecadastroAPIView.as_view(), name='converter_precadastro_api'),
     path('historico-aulas-professor/', HistoricoAulasProfessorAPIView.as_view(), name='historico_aulas_professor_api'),

@@ -8,6 +8,7 @@ import CadastroCentroTreinamento from '../pages/CadastroCentroTreinamento';
 import CadastroTurmas from '../pages/CadastroTurmas';
 import GerenciarCandidaturasTrabalho from '../pages/GerenciarCandidaturasTrabalho';
 import GerenciarCadastrosWellhub from '../pages/GerenciarCadastrosWellhub';
+import PainelGerenteIndicadores from '../components/PainelGerenteIndicadores';
 import { NAVBAR_HEIGHT_CSS } from '../constants/layout';
 import {
   apiDateToInputDate,
@@ -1004,6 +1005,8 @@ function DashboardGerente({ user }) {
           <div style={styles.statSubtitle}>Respondidos / Não respondidos / Com “sim”</div>
         </div>
       </div>
+
+      <PainelGerenteIndicadores onAbrirSecao={setActiveSection} />
 
       <div style={styles.contentArea}>
         <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
