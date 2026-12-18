@@ -257,7 +257,11 @@ def _vincular_booking(booking, cadastro, user_data, validate_response, checkin_e
     booking.checkin_validado = True
     if not booking.checkin_validado_em:
         booking.checkin_validado_em = checkin_em
-    if validate_response:
+    # Não sobrescreve a resposta real do Access Validate com o marcador
+    # "already validated" do evento pareado.
+    if validate_response and validate_response != {"already_validated": True}:
+        booking.checkin_validate_response = validate_response
+    elif validate_response and not booking.checkin_validate_response:
         booking.checkin_validate_response = validate_response
     booking.payload = payload
     booking.save(
@@ -283,15 +287,24 @@ def _criar_avulso(cadastro, gympass_id, gym_id, ct, checkin_em, validate_respons
         # vez de tentar inserir outro com o mesmo evento (OneToOne).
         existente = WellhubCheckinAvulso.objects.filter(evento=evento).first()
         if existente is not None:
+            outro = (
+                WellhubCheckinAvulso.objects.filter(chave_idempotencia=chave)
+                .exclude(pk=existente.pk)
+                .first()
+            )
+            if outro is not None:
+                # A nova chave já representa este check-in (par de eventos):
+                # funde no registro existente para não duplicar na turma.
+                existente.delete()
+                return outro, "avulso_existente"
             campos = []
-            if existente.chave_idempotencia != chave and not WellhubCheckinAvulso.objects.filter(
-                chave_idempotencia=chave
-            ).exclude(pk=existente.pk).exists():
+            if existente.chave_idempotencia != chave:
                 existente.chave_idempotencia = chave
                 campos.append("chave_idempotencia")
-            if slot is not None and existente.slot_id != slot.pk:
+            novo_slot_id = slot.pk if slot else None
+            if existente.slot_id != novo_slot_id:
                 existente.slot = slot
-                existente.turma = slot.turma
+                existente.turma = slot.turma if slot else None
                 campos.extend(["slot", "turma"])
             if ct is not None and existente.ct_id != ct.pk:
                 existente.ct = ct
