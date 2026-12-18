@@ -302,7 +302,7 @@ const styles = {
   },
   table: {
     width: '100%',
-    minWidth: '640px',
+    tableLayout: 'fixed',
     borderCollapse: 'collapse',
     marginTop: '4px'
   },
@@ -1191,12 +1191,19 @@ function DashboardProfessor({ user }) {
           {turmasDoCentro.length === 0 ? (
             <p style={styles.noData}>Nenhuma turma encontrada neste centro.</p>
           ) : (
-            <div className="table-responsive" style={{ overflowX: 'auto' }}>
-          <table className="table" style={styles.table}>
+            <div className="table-responsive professor-turmas-table-wrap">
+          <table className="table professor-turmas-table" style={styles.table}>
+            <colgroup>
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '27%' }} />
+            </colgroup>
             <thead>
               <tr>
                 <th style={styles.th}>Turma</th>
-                <th style={styles.th}>Professor</th>
                 <th style={styles.th}>Dias</th>
                 <th style={styles.th}>Horário</th>
                 <th style={styles.th}>Alunos Ativos</th>
@@ -1208,11 +1215,6 @@ function DashboardProfessor({ user }) {
               {turmasDoCentro.map(turma => (
                 <tr key={turma.id}>
                   <td style={styles.td}>{turma.id}</td>
-                  <td style={styles.td}>
-                    {(turma.professor_nomes && turma.professor_nomes.length > 0)
-                      ? turma.professor_nomes.join(', ')
-                      : '-'}
-                  </td>
                       <td style={styles.td}>
                         {Array.isArray(turma.dias_semana_nomes) 
                           ? turma.dias_semana_nomes.join(', ') 
@@ -1223,6 +1225,7 @@ function DashboardProfessor({ user }) {
                   <td style={styles.td}>{turma.capacidade_maxima}</td>
                   <td style={styles.td}>
                     <button
+                          className="professor-registrar-presenca"
                           style={styles.actionButton}
                       onClick={() => handleAbrirModalPresenca(turma)}
                     >
