@@ -23,7 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from wellhub.models import WellhubCheckinAvulso, WellhubSlot, WellhubWebhookEvent
-from wellhub.services.checkins import reprocessar_evento_checkin
+from wellhub.services.checkins import extract_checkin_datetime, reprocessar_evento_checkin
 from wellhub.webhooks import is_checkin_event
 
 
@@ -45,8 +45,10 @@ class Command(BaseCommand):
             action="store_true",
             help="Grava as mudanças. Sem esta flag, apenas simula (dry-run).",
         )
-        parser.add_argument("--desde", help="Data inicial local YYYY-MM-DD.")
-        parser.add_argument("--ate", help="Data final local YYYY-MM-DD.")
+        parser.add_argument(
+            "--desde", help="Data inicial do check-in (local) YYYY-MM-DD."
+        )
+        parser.add_argument("--ate", help="Data final do check-in (local) YYYY-MM-DD.")
 
     def handle(self, *args, **options):
         aplicar = options["apply"]
@@ -61,7 +63,15 @@ class Command(BaseCommand):
         if desde or ate:
             filtrados = []
             for evento in eventos:
-                dia = timezone.localtime(evento.criado_em).date()
+                # Mesmo dia usado no avulso (data do check-in), para o
+                # recorte bater com o estado final filtrado por ``data``;
+                # criado_em é só fallback sem timestamp no payload.
+                checkin_em = extract_checkin_datetime(evento.payload or {})
+                dia = (
+                    checkin_em.date()
+                    if checkin_em
+                    else timezone.localtime(evento.criado_em).date()
+                )
                 if desde and dia < desde:
                     continue
                 if ate and dia > ate:

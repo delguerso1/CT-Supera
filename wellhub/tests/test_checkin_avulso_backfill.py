@@ -471,3 +471,35 @@ class WellhubCheckinAvulsoTests(TestCase):
         texto = saida.getvalue()
         self.assertIn("Avulsos criados: 0", texto)
         self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+
+    def test_recorte_por_data_do_checkin_bate_com_estado_final(self):
+        # Evento gravado no dia seguinte, mas check-in (timestamp) de hoje
+        # 09:05: o recorte --desde/--ate de hoje inclui o evento e o estado
+        # final (filtrado pela data do avulso) mostra o mesmo avulso.
+        self._evento(
+            "evt-atrasado",
+            _payload(
+                "2002",
+                nome="Bia Souza",
+                timestamp=int(self._em(9, 5).timestamp()),
+            ),
+            processed=True,
+            quando=self._em(9, 5) + timedelta(days=1),
+        )
+        saida = StringIO()
+        call_command(
+            "recuperar_checkins_wellhub",
+            "--apply",
+            "--desde",
+            self.hoje.isoformat(),
+            "--ate",
+            self.hoje.isoformat(),
+            stdout=saida,
+        )
+        texto = saida.getvalue()
+        self.assertIn("Eventos de check-in no recorte: 1", texto)
+        self.assertIn("Avulsos criados: 1", texto)
+        self.assertIn("Com turma: 1", texto)
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertEqual(avulso.data, self.hoje)
+        self.assertEqual(avulso.turma, self.turma8)
