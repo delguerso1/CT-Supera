@@ -1,0 +1,183 @@
+/*
+ * Nova UI do professor (mesmo padrão aprovado no gerente em 2026-12-18;
+ * pedido do Renato em 2026-12-18 para aplicar somente aos professores).
+ *
+ * TUDO aqui é escopado em `.professor-ui`, classe que só existe na raiz do
+ * DashboardProfessor. Aluno não recebe essa classe e nenhum arquivo dele é
+ * alterado; o gerente usa o escopo próprio `.gerente-ui`.
+ *
+ * Tokens da prévia: tema claro travado, teal #1a7591, amarelo areia da
+ * logo #E0CC98, fundo #eef3f4, tinta #12262e, linha #dce6e9.
+ */
+.professor-ui {
+  color-scheme: only light;
+  background: #eef3f4;
+  color: #12262e;
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.professor-ui h1,
+.professor-ui h2,
+.professor-ui h3 {
+  letter-spacing: -0.01em;
+  color: #12262e;
+}
+
+.professor-ui a {
+  color: #1a7591;
+}
+
+/* Foco visível consistente, como na prévia. */
+.professor-ui button:focus-visible,
+.professor-ui input:focus-visible,
+.professor-ui select:focus-visible,
+.professor-ui textarea:focus-visible,
+.professor-ui [role="button"]:focus-visible {
+  outline: 3px solid rgba(23, 100, 124, 0.45);
+  outline-offset: 2px;
+}
+
+/* Campos das seções do professor (perfil, observação da aula...). */
+.professor-ui input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.professor-ui select,
+.professor-ui textarea {
+  border: 1.5px solid #dce6e9 !important;
+  border-radius: 11px !important;
+  background-color: #fbfdfe !important;
+  color: #12262e;
+  font: inherit;
+}
+
+.professor-ui input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+.professor-ui select:focus,
+.professor-ui textarea:focus {
+  border-color: #1a7591 !important;
+}
+
+/* Botões: raio e peso da prévia, sem trocar as cores semânticas
+   (verde/vermelho/teal definidos em cada tela continuam valendo). */
+.professor-ui button {
+  border-radius: 11px;
+  font-weight: 600;
+  transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.professor-ui button:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+/* Tabela de turmas do centro. */
+.professor-ui table {
+  border-collapse: collapse;
+}
+
+.professor-ui th {
+  background-color: #e3eff3 !important;
+  color: #0f556e !important;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #dce6e9 !important;
+}
+
+.professor-ui td {
+  border-bottom: 1px solid #e7eef0;
+  color: #12262e;
+}
+
+/* Primeiro KPI em destaque, como na prévia. */
+.professor-ui .professor-stats > div:first-child {
+  background-color: #e3eff3 !important;
+  border-color: #c8dde4 !important;
+}
+
+/* Sidebar: rolagem discreta. */
+.professor-ui .professor-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #c8dde4 transparent;
+}
+
+/* Mobile/tablet: navegação horizontal rolável no lugar da lista vertical,
+   perfil compacto — mesmo espírito da bottom-nav da prévia, sem esconder
+   nenhuma das 3 seções do professor. */
+@media (max-width: 1024px) {
+  .professor-ui .professor-sidebar {
+    padding: 14px 14px 10px !important;
+  }
+
+  .professor-ui .professor-brand {
+    padding-bottom: 10px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .professor-ui .professor-nav-label {
+    display: none;
+  }
+
+  .professor-ui .professor-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .professor-ui .professor-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .professor-ui .professor-menu-item {
+    flex: none;
+    margin-bottom: 0 !important;
+    white-space: nowrap;
+  }
+
+  .professor-ui .professor-profile {
+    margin-top: 4px !important;
+    padding: 10px 12px !important;
+  }
+
+  .professor-ui .professor-stats {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .professor-ui .professor-content {
+    padding: 18px 14px !important;
+    border-radius: 16px !important;
+  }
+
+  .professor-ui .professor-page-head {
+    padding: 18px 20px !important;
+    border-radius: 16px !important;
+  }
+
+  .professor-ui .professor-head-date {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .professor-ui .professor-stats {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
+
+/* Aparelho em modo escuro: o professor continua claro e legível,
+   como na prévia aprovada (saudação clara, sem fundo preto). */
+@media (prefers-color-scheme: dark) {
+  .professor-ui,
+  .professor-ui .professor-main {
+    background: #eef3f4;
+    color: #12262e;
+  }
+
+  .professor-ui .professor-sidebar,
+  .professor-ui .professor-content,
+  .professor-ui .professor-page-head {
+    background-color: #ffffff;
+    color: #12262e;
+  }
+}
