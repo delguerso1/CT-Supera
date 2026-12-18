@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 
-// Painéis novos do gerente (nova UI aprovada; deploy só no início de 2027).
+// Painéis novos do gerente (nova UI aprovada; produção antecipada e
+// autorizada pelo Renato em 2026-12-18).
 // Localização definida pelo Renato em 2026-12-18: Receita Mensal (6 meses)
 // fica na aba Relatórios; Precisa de atenção e Ocupação das turmas ficam no
 // Dashboard. A prop `variante` ('dashboard' | 'relatorios') escolhe o que
