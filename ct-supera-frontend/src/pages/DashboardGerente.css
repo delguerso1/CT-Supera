@@ -1,0 +1,188 @@
+/*
+ * Nova UI do gerente (prévia aprovada em 2026-12-17; produção autorizada
+ * pelo Renato em 2026-12-18).
+ *
+ * TUDO aqui é escopado em `.gerente-ui`, classe que só existe na raiz do
+ * DashboardGerente. Aluno e professor não recebem essa classe e nenhum
+ * arquivo deles é alterado — as telas deles permanecem como estão.
+ *
+ * Tokens da prévia: tema claro travado, teal #1a7591, amarelo areia da
+ * logo #E0CC98, fundo #eef3f4, tinta #12262e, linha #dce6e9.
+ */
+.gerente-ui {
+  color-scheme: only light;
+  background: #eef3f4;
+  color: #12262e;
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.gerente-ui h1,
+.gerente-ui h2,
+.gerente-ui h3 {
+  letter-spacing: -0.01em;
+  color: #12262e;
+}
+
+.gerente-ui a {
+  color: #1a7591;
+}
+
+/* Foco visível consistente, como na prévia. */
+.gerente-ui button:focus-visible,
+.gerente-ui input:focus-visible,
+.gerente-ui select:focus-visible,
+.gerente-ui textarea:focus-visible,
+.gerente-ui [role="button"]:focus-visible {
+  outline: 3px solid rgba(23, 100, 124, 0.45);
+  outline-offset: 2px;
+}
+
+/* Campos das seções do gerente (cadastros, financeiro, relatórios...). */
+.gerente-ui input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.gerente-ui select,
+.gerente-ui textarea {
+  border: 1.5px solid #dce6e9 !important;
+  border-radius: 11px !important;
+  background-color: #fbfdfe !important;
+  color: #12262e;
+  font: inherit;
+}
+
+.gerente-ui input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+.gerente-ui select:focus,
+.gerente-ui textarea:focus {
+  border-color: #1a7591 !important;
+}
+
+/* Botões: raio e peso da prévia, sem trocar as cores semânticas
+   (verde/vermelho/teal definidos em cada tela continuam valendo). */
+.gerente-ui button {
+  border-radius: 11px;
+  font-weight: 600;
+  transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.gerente-ui button:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+/* Tabelas das seções do gerente. */
+.gerente-ui table {
+  border-collapse: collapse;
+}
+
+.gerente-ui th {
+  background-color: #e3eff3 !important;
+  color: #0f556e !important;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #dce6e9 !important;
+}
+
+.gerente-ui td {
+  border-bottom: 1px solid #e7eef0;
+  color: #12262e;
+}
+
+/* Primeiro KPI em destaque, como na prévia do gerente. */
+.gerente-ui .gerente-stats > div:first-child {
+  background-color: #e3eff3 !important;
+  border-color: #c8dde4 !important;
+}
+
+/* Abas da Gestão de Usuários no padrão de chips da prévia. */
+.gerente-ui .gestao-usuarios-tabs button {
+  border-radius: 999px;
+}
+
+/* Sidebar: rolagem discreta. */
+.gerente-ui .gerente-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #c8dde4 transparent;
+}
+
+/* Mobile/tablet: navegação horizontal rolável no lugar da lista vertical,
+   perfil compacto — mesmo espírito da bottom-nav da prévia, sem esconder
+   nenhuma das 8 seções do gerente. */
+@media (max-width: 1024px) {
+  .gerente-ui .gerente-sidebar {
+    padding: 14px 14px 10px !important;
+  }
+
+  .gerente-ui .gerente-brand {
+    padding-bottom: 10px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .gerente-ui .gerente-nav-label {
+    display: none;
+  }
+
+  .gerente-ui .gerente-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .gerente-ui .gerente-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gerente-ui .gerente-menu-item {
+    flex: none;
+    margin-bottom: 0 !important;
+    white-space: nowrap;
+  }
+
+  .gerente-ui .gerente-profile {
+    margin-top: 4px !important;
+    padding: 10px 12px !important;
+  }
+
+  .gerente-ui .gerente-stats {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .gerente-ui .gerente-content {
+    padding: 18px 14px !important;
+    border-radius: 16px !important;
+  }
+
+  .gerente-ui .gerente-page-head {
+    padding: 18px 20px !important;
+    border-radius: 16px !important;
+  }
+
+  .gerente-ui .gerente-head-date {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .gerente-ui .gerente-stats {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
+
+/* Aparelho em modo escuro: o gerente continua claro e legível,
+   como na prévia aprovada (saudação clara, sem fundo preto). */
+@media (prefers-color-scheme: dark) {
+  .gerente-ui,
+  .gerente-ui .gerente-main {
+    background: #eef3f4;
+    color: #12262e;
+  }
+
+  .gerente-ui .gerente-sidebar,
+  .gerente-ui .gerente-content,
+  .gerente-ui .gerente-page-head {
+    background-color: #ffffff;
+    color: #12262e;
+  }
+}

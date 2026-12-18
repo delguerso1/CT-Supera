@@ -8,6 +8,10 @@ import CadastroCentroTreinamento from '../pages/CadastroCentroTreinamento';
 import CadastroTurmas from '../pages/CadastroTurmas';
 import GerenciarCandidaturasTrabalho from '../pages/GerenciarCandidaturasTrabalho';
 import GerenciarCadastrosWellhub from '../pages/GerenciarCadastrosWellhub';
+import PainelGerenteIndicadores from '../components/PainelGerenteIndicadores';
+// Nova UI somente do gerente: CSS escopado em .gerente-ui (raiz deste
+// dashboard). Aluno/professor não recebem a classe nem são alterados.
+import './DashboardGerente.css';
 import { NAVBAR_HEIGHT_CSS } from '../constants/layout';
 import {
   apiDateToInputDate,
@@ -37,14 +41,17 @@ const styles = {
   container: {
     display: 'flex',
     minHeight: '100vh',
-    backgroundColor: '#f5f7fa'
+    backgroundColor: '#eef3f4',
+    color: '#12262e'
   },
   sidebar: {
-    width: '280px',
-    backgroundColor: '#1F6C86',
-    color: 'white',
-    padding: '20px',
-    boxShadow: '2px 0 10px rgba(0,0,0,0.1)',
+    width: '248px',
+    backgroundColor: '#ffffff',
+    color: '#12262e',
+    padding: '22px 16px 18px',
+    borderRight: '1px solid #dce6e9',
+    display: 'flex',
+    flexDirection: 'column',
     position: 'fixed',
     top: NAVBAR_HEIGHT_CSS,
     left: 0,
@@ -54,52 +61,127 @@ const styles = {
   },
   mainContent: {
     flex: 1,
-    marginLeft: '280px',
-    padding: '20px'
+    minWidth: 0,
+    marginLeft: '248px',
+    padding: '26px',
+    backgroundColor: '#eef3f4'
+  },
+  brand: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '11px',
+    padding: '2px 8px 18px',
+    borderBottom: '1px solid #dce6e9',
+    marginBottom: '12px'
+  },
+  brandName: {
+    fontWeight: 800,
+    fontSize: '17px',
+    color: '#12262e',
+    lineHeight: 1.05,
+    letterSpacing: '0.02em'
+  },
+  brandSub: {
+    fontSize: '11px',
+    color: '#5d747d',
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    marginTop: '3px',
+    fontWeight: 600
+  },
+  navLabel: {
+    fontSize: '11px',
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    color: '#5d747d',
+    padding: '6px 10px 4px',
+    fontWeight: 700
+  },
+  pageHead: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: '8px 20px',
+    marginBottom: '18px',
+    backgroundColor: '#ffffff',
+    color: '#12262e',
+    border: '1px solid #dce6e9',
+    borderRadius: '20px',
+    padding: '22px 26px',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)'
+  },
+  pageHeadTitle: {
+    fontSize: '30px',
+    margin: 0,
+    fontWeight: 800,
+    color: '#12262e',
+    lineHeight: 1.15
+  },
+  pageHeadSub: {
+    margin: '5px 0 0',
+    color: '#47616b',
+    fontSize: '15px'
+  },
+  headDate: {
+    marginLeft: 'auto',
+    textAlign: 'right',
+    color: '#47616b',
+    fontSize: '14px',
+    textTransform: 'capitalize'
   },
   profileSection: {
-    textAlign: 'center',
-    paddingBottom: '20px',
-    borderBottom: '1px solid rgba(255,255,255,0.2)',
-    marginBottom: '20px'
+    marginTop: 'auto',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '11px',
+    padding: '12px',
+    backgroundColor: '#f2f7f8',
+    border: '1px solid #dce6e9',
+    borderRadius: '14px'
   },
   profilePhoto: {
-    width: '100px',
-    height: '100px',
+    width: '42px',
+    height: '42px',
+    flexShrink: 0,
     borderRadius: '50%',
-    backgroundColor: '#fff',
+    backgroundColor: '#E0CC98',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    margin: '0 auto 15px',
-    fontSize: '40px',
-    color: '#1F6C86',
-    border: '3px solid rgba(255,255,255,0.3)',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease'
+    fontSize: '15px',
+    fontWeight: 700,
+    color: '#3D3419'
   },
   profileName: {
-    fontSize: '18px',
-    fontWeight: 'bold',
-    marginBottom: '5px'
+    fontSize: '15px',
+    fontWeight: 700,
+    color: '#12262e',
+    lineHeight: 1.2
   },
   profileStatus: {
-    fontSize: '14px',
-    opacity: 0.8
+    fontSize: '13px',
+    color: '#4c6670',
+    marginTop: '3px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px'
   },
   menuItem: {
     display: 'flex',
     alignItems: 'center',
-    padding: '12px 16px',
-    marginBottom: '8px',
-    borderRadius: '8px',
+    padding: '11px 12px',
+    marginBottom: '2px',
+    borderRadius: '11px',
     cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    fontSize: '16px'
+    transition: 'background-color 0.15s ease, color 0.15s ease',
+    fontSize: '15px',
+    fontWeight: 500,
+    color: '#33525e'
   },
   activeMenuItem: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    fontWeight: 'bold'
+    backgroundColor: '#1a7591',
+    color: '#ffffff',
+    fontWeight: 700
   },
   menuIcon: {
     marginRight: '12px',
@@ -117,61 +199,67 @@ const styles = {
   },
   contentArea: {
     backgroundColor: 'white',
-    borderRadius: '12px',
-    padding: '30px',
-    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+    border: '1px solid #dce6e9',
+    borderRadius: '20px',
+    padding: '26px',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)',
     marginBottom: '20px'
   },
   contentTitle: {
-    fontSize: '24px',
-    color: '#1F6C86',
-    marginBottom: '30px',
+    fontSize: '20px',
+    fontWeight: 800,
+    color: '#12262e',
+    marginBottom: '20px',
     display: 'flex',
     alignItems: 'center',
     gap: '10px'
   },
   statsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-    gap: '20px',
-    marginBottom: '30px'
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gap: '16px',
+    marginBottom: '20px'
   },
   statCard: {
     backgroundColor: 'white',
     padding: '20px',
-    borderRadius: '12px',
-    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    border: '1px solid #e0e0e0',
-    textAlign: 'center'
+    borderRadius: '16px',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)',
+    border: '1px solid #dce6e9',
+    textAlign: 'left'
   },
   statTitle: {
-    fontSize: '14px',
-    color: '#666',
-    marginBottom: '8px',
+    fontSize: '12px',
+    color: '#5d747d',
+    marginBottom: '6px',
     textTransform: 'uppercase',
-    fontWeight: '500'
+    letterSpacing: '0.04em',
+    fontWeight: 600
   },
   statValue: {
-    fontSize: '28px',
-    fontWeight: 'bold',
-    color: '#1F6C86',
-    marginBottom: '4px'
+    fontSize: '30px',
+    fontWeight: 800,
+    color: '#12262e',
+    marginBottom: '2px',
+    lineHeight: 1.1
   },
   statValueSuccess: {
-    fontSize: '28px',
-    fontWeight: 'bold',
-    color: '#4caf50',
-    marginBottom: '4px'
+    fontSize: '30px',
+    fontWeight: 800,
+    color: '#177a4c',
+    marginBottom: '2px',
+    lineHeight: 1.1
   },
   statValueDanger: {
-    fontSize: '28px',
-    fontWeight: 'bold',
-    color: '#d32f2f',
-    marginBottom: '4px'
+    fontSize: '30px',
+    fontWeight: 800,
+    color: '#b3372a',
+    marginBottom: '2px',
+    lineHeight: 1.1
   },
   statSubtitle: {
-    fontSize: '12px',
-    color: '#999'
+    fontSize: '13px',
+    color: '#5d747d'
   },
   form: {
     display: 'grid',
@@ -185,20 +273,24 @@ const styles = {
   },
   label: {
     fontSize: '14px',
-    color: '#666',
-    fontWeight: '500'
+    color: '#33525e',
+    fontWeight: 600
   },
   input: {
-    padding: '12px',
-    border: '1px solid #ddd',
-    borderRadius: '8px',
+    padding: '11px 14px',
+    border: '1.5px solid #dce6e9',
+    borderRadius: '11px',
+    backgroundColor: '#fbfdfe',
+    color: '#12262e',
     fontSize: '16px',
-    transition: 'border-color 0.3s ease'
+    transition: 'border-color 0.15s ease'
   },
   textarea: {
-    padding: '12px',
-    border: '1px solid #ddd',
-    borderRadius: '8px',
+    padding: '12px 14px',
+    border: '1.5px solid #dce6e9',
+    borderRadius: '11px',
+    backgroundColor: '#fbfdfe',
+    color: '#12262e',
     fontSize: '16px',
     resize: 'vertical',
     minHeight: '100px'
@@ -211,23 +303,24 @@ const styles = {
     overflowX: 'auto'
   },
   primaryButton: {
-    backgroundColor: '#1F6C86',
+    backgroundColor: '#1a7591',
     color: 'white',
     border: 'none',
-    borderRadius: '8px',
-    padding: '8px 16px',
+    borderRadius: '11px',
+    padding: '10px 18px',
     fontSize: '14px',
-    fontWeight: 'bold',
+    fontWeight: 700,
     cursor: 'pointer',
     transition: 'all 0.3s ease'
   },
   secondaryButton: {
-    backgroundColor: '#f5f5f5',
-    color: '#666',
+    backgroundColor: '#e3eff3',
+    color: '#0f556e',
     border: 'none',
-    borderRadius: '8px',
-    padding: '8px 16px',
+    borderRadius: '11px',
+    padding: '10px 18px',
     fontSize: '14px',
+    fontWeight: 700,
     cursor: 'pointer',
     transition: 'all 0.3s ease'
   },
@@ -237,17 +330,20 @@ const styles = {
     marginTop: '20px'
   },
   th: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#e3eff3',
     padding: '12px',
     textAlign: 'left',
-    fontWeight: '600',
-    color: '#666',
-    borderBottom: '2px solid #e0e0e0'
+    fontWeight: 700,
+    fontSize: '12px',
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+    color: '#0f556e',
+    borderBottom: '1px solid #dce6e9'
   },
   td: {
     padding: '12px',
-    borderBottom: '1px solid #e0e0e0',
-    color: '#333'
+    borderBottom: '1px solid #e7eef0',
+    color: '#12262e'
   },
   statusBadge: {
     padding: '4px 12px',
@@ -256,25 +352,25 @@ const styles = {
     fontWeight: 'bold'
   },
   statusActive: {
-    backgroundColor: '#e8f5e9',
-    color: '#2e7d32'
+    backgroundColor: '#e2f3e9',
+    color: '#177a4c'
   },
   statusInactive: {
-    backgroundColor: '#ffebee',
-    color: '#c62828'
+    backgroundColor: '#fbe7e3',
+    color: '#b3372a'
   },
   error: {
-    backgroundColor: '#ffebee',
-    color: '#c62828',
+    backgroundColor: '#fbe7e3',
+    color: '#b3372a',
     padding: '16px',
-    borderRadius: '8px',
+    borderRadius: '12px',
     marginBottom: '20px'
   },
   success: {
-    backgroundColor: '#e8f5e9',
-    color: '#2e7d32',
+    backgroundColor: '#e2f3e9',
+    color: '#177a4c',
     padding: '16px',
-    borderRadius: '8px',
+    borderRadius: '12px',
     marginBottom: '20px'
   },
   noData: {
@@ -285,7 +381,7 @@ const styles = {
   },
   activityItem: {
     padding: '12px',
-    borderBottom: '1px solid #e0e0e0',
+    borderBottom: '1px solid #e7eef0',
     display: 'flex',
     alignItems: 'center',
     gap: '12px'
@@ -306,7 +402,7 @@ const styles = {
     color: '#999'
   },
   actionButton: {
-    backgroundColor: '#1976d2',
+    backgroundColor: '#1a7591',
     color: 'white',
     border: 'none',
     borderRadius: '6px',
@@ -331,7 +427,7 @@ const styles = {
   },
   modalBox: {
     backgroundColor: 'white',
-    borderRadius: '12px',
+    borderRadius: '20px',
     maxWidth: '480px',
     width: '100%',
     maxHeight: '75vh',
@@ -342,8 +438,8 @@ const styles = {
   modalHeader: {
     padding: '16px 20px',
     borderBottom: '1px solid #eee',
-    fontWeight: 'bold',
-    color: '#1F6C86',
+    fontWeight: 800,
+    color: '#12262e',
     fontSize: '18px',
   },
   modalBody: {
@@ -712,7 +808,7 @@ function DashboardGerente({ user }) {
         Dashboard
       </h2>
       
-      <div style={styles.statsGrid}>
+      <div className="gerente-stats" style={styles.statsGrid}>
         <div style={styles.statCard}>
           <div style={styles.statTitle}>Alunos</div>
           <div style={styles.statValueSuccess}>{stats.alunosAtivos}</div>
@@ -731,7 +827,7 @@ function DashboardGerente({ user }) {
               ...styles.statSubtitle,
               marginTop: 4,
               cursor: 'pointer',
-              color: '#1F6C86',
+              color: '#1a7591',
               textDecoration: 'underline',
               fontWeight: 600,
             }}
@@ -1005,6 +1101,21 @@ function DashboardGerente({ user }) {
         </div>
       </div>
 
+      {/* Precisa de atenção + Ocupação das turmas ficam no Dashboard;
+          a Receita Mensal fica na aba Relatórios (renderRelatorios). */}
+      <PainelGerenteIndicadores
+        variante="dashboard"
+        onAbrirSecao={(secao) => {
+          // "Turmas cheias" abre a lista de centros, não o último centro aberto.
+          // Sem reescrever a query string: mudar a busca recria o `user` no
+          // ProtectedRoute e o dashboard recarregaria com tela de loading.
+          if (secao === 'centros') {
+            setCentroTurmasId(null);
+          }
+          setActiveSection(secao);
+        }}
+      />
+
       <div style={styles.contentArea}>
         <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
           <span>📈</span>
@@ -1045,15 +1156,15 @@ function DashboardGerente({ user }) {
       
       {/* Seção de Foto */}
       <div style={{
-        backgroundColor: '#f8f9fa',
+        backgroundColor: '#f2f7f8',
         padding: '24px',
-        borderRadius: '12px',
+        borderRadius: '16px',
         marginBottom: '30px',
-        border: '1px solid #e0e0e0'
+        border: '1px solid #dce6e9'
       }}>
         <h3 style={{
           fontSize: '18px',
-          color: '#1F6C86',
+          color: '#1a7591',
           marginBottom: '20px',
           display: 'flex',
           alignItems: 'center',
@@ -1081,8 +1192,8 @@ function DashboardGerente({ user }) {
               justifyContent: 'center',
               margin: '0 auto 10px',
               fontSize: '48px',
-              color: '#1F6C86',
-              border: '3px solid #e0e0e0',
+              color: '#1a7591',
+              border: '3px solid #E0CC98',
               overflow: 'hidden',
               backgroundImage: mediaProfileBackgroundImageUrl(gerente?.foto_perfil, gerente?._photoTimestamp),
               backgroundSize: 'cover',
@@ -1127,7 +1238,7 @@ function DashboardGerente({ user }) {
               <label
                 htmlFor="foto-input"
                 style={{
-                  backgroundColor: '#1F6C86',
+                  backgroundColor: '#1a7591',
                   color: 'white',
                   padding: '12px 20px',
                   borderRadius: '8px',
@@ -1375,6 +1486,8 @@ function DashboardGerente({ user }) {
         <span>📑</span>
         Relatórios
       </h2>
+      {/* Receita Mensal (6 meses) no topo da aba Relatórios. */}
+      <PainelGerenteIndicadores variante="relatorios" />
       <RelatoriosGerente user={user} />
     </div>
   );
@@ -1399,10 +1512,10 @@ function DashboardGerente({ user }) {
     </div>
   );
 
-  if (loading) return <div style={styles.container}>Carregando...</div>;
+  if (loading) return <div className="gerente-ui" style={styles.container}>Carregando...</div>;
   if (error) {
     return (
-      <div style={styles.container}>
+      <div className="gerente-ui" style={styles.container}>
         <div style={styles.error}>
           <h3>Erro ao carregar dados</h3>
           <p>{error}</p>
@@ -1425,49 +1538,57 @@ function DashboardGerente({ user }) {
     },
     sidebar: {
       ...styles.sidebar,
-      width: isMobile ? '100%' : (isTablet ? '240px' : '280px'),
+      width: isMobile ? '100%' : (isTablet ? '240px' : '248px'),
       height: isMobile ? 'auto' : `calc(100vh - ${NAVBAR_HEIGHT_CSS})`,
       position: isMobile ? 'relative' : 'fixed',
       top: isMobile ? 'auto' : NAVBAR_HEIGHT_CSS,
       marginBottom: isMobile ? '0' : '0',
       boxShadow: isMobile ? 'none' : styles.sidebar.boxShadow,
-      borderBottom: isMobile ? '1px solid rgba(255,255,255,0.1)' : 'none'
+      borderBottom: isMobile ? '1px solid #dce6e9' : 'none'
     },
     mainContent: {
       ...styles.mainContent,
-      marginLeft: isMobile ? '0' : (isTablet ? '240px' : '280px'),
-      padding: isMobile ? '0.5rem' : '20px'
+      marginLeft: isMobile ? '0' : (isTablet ? '240px' : '248px'),
+      padding: isMobile ? '14px' : '26px'
     }
   };
 
+  const cabecalhosSecao = {
+    dashboard: [`Olá, ${gerente?.first_name || 'gerente'}`, 'O CT Supera hoje, em números.'],
+    perfil: ['Meu Perfil', 'Seus dados e foto de perfil.'],
+    usuarios: ['Gestão de Usuários', 'Alunos, professores, pré-cadastros e aprovações.'],
+    'candidatos-trabalho': ['Trabalhe conosco', 'Candidaturas recebidas pelo site.'],
+    wellhub: ['Wellhub', 'Cadastros e check-ins Wellhub.'],
+    centros: ['Centros de Treinamento', 'Estrutura, turmas e ocupação.'],
+    relatorios: ['Relatórios', 'Receita mensal, relatórios em PDF, presenças e observações.'],
+    financeiro: ['Controle Financeiro', 'Mensalidades, cobranças e recebimentos.'],
+  };
+  const [tituloSecao, subtituloSecao] =
+    cabecalhosSecao[activeSection] || cabecalhosSecao.dashboard;
+  const dataHoje = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   return (
-    <div style={responsiveStyles.container}>
-      {/* Sidebar */}
-      <div style={responsiveStyles.sidebar}>
-        <div style={styles.profileSection}>
-          <div style={{
-            ...styles.profilePhoto,
-            backgroundImage: mediaProfileBackgroundImageUrl(gerente?.foto_perfil, gerente?._photoTimestamp),
-            backgroundSize: 'cover',
-            backgroundPosition: 'center'
-          }}>
-            {!gerente?.foto_perfil && getInitials(`${gerente?.first_name} ${gerente?.last_name}`)}
-          </div>
-          <div style={styles.profileName}>
-            {gerente?.first_name} {gerente?.last_name}
-          </div>
-          <div style={styles.profileStatus}>
-            <span style={{
-              ...styles.statusBadge,
-              ...(gerente?.ativo ? styles.statusActive : styles.statusInactive)
-            }}>
-              {gerente?.ativo ? 'Ativo' : 'Inativo'}
-            </span>
+    <div className="gerente-ui" style={responsiveStyles.container}>
+      {/* Sidebar clara da nova UI (somente gerente) */}
+      <div className="gerente-sidebar" style={responsiveStyles.sidebar}>
+        <div className="gerente-brand" style={styles.brand}>
+          <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <circle cx="24" cy="24" r="22" fill="#E0CC98" />
+            <path d="M4 18c8 5 14 5 20 0s12-5 20 0M4 30c8-5 14-5 20 0s12 5 20 0M24 2v44" fill="none" stroke="#0d4256" strokeWidth="3" />
+          </svg>
+          <div>
+            <div style={styles.brandName}>CT SUPERA</div>
+            <div style={styles.brandSub}>Vôlei de praia</div>
           </div>
         </div>
-
-        <div>
+        <div className="gerente-nav-label" style={styles.navLabel}>Gestão</div>
+        <nav className="gerente-nav" aria-label="Navegação do gerente">
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'dashboard' && styles.activeMenuItem)
@@ -1478,6 +1599,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Dashboard</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'perfil' && styles.activeMenuItem)
@@ -1488,6 +1610,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Meu Perfil</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'usuarios' && styles.activeMenuItem)
@@ -1498,6 +1621,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Gestão de Usuários</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'candidatos-trabalho' && styles.activeMenuItem)
@@ -1509,6 +1633,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Trabalhe conosco</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'wellhub' && styles.activeMenuItem)
@@ -1520,6 +1645,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Wellhub</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'centros' && styles.activeMenuItem)
@@ -1535,6 +1661,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Centros de Treinamento</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'relatorios' && styles.activeMenuItem)
@@ -1546,6 +1673,7 @@ function DashboardGerente({ user }) {
             <span style={styles.menuItemLabel}>Relatórios</span>
           </div>
           <div
+            className="gerente-menu-item"
             style={{
               ...styles.menuItem,
               ...(activeSection === 'financeiro' && styles.activeMenuItem)
@@ -1555,11 +1683,44 @@ function DashboardGerente({ user }) {
             <span style={styles.menuIcon}>💰</span>
             <span style={styles.menuItemLabel}>Controle Financeiro</span>
           </div>
+        </nav>
+
+        <div className="gerente-profile" style={styles.profileSection}>
+          <div style={{
+            ...styles.profilePhoto,
+            backgroundImage: mediaProfileBackgroundImageUrl(gerente?.foto_perfil, gerente?._photoTimestamp),
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+          }}>
+            {!gerente?.foto_perfil && getInitials(`${gerente?.first_name} ${gerente?.last_name}`)}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={styles.profileName}>
+              {gerente?.first_name} {gerente?.last_name}
+            </div>
+            <div style={styles.profileStatus}>
+              <span>Gerente</span>
+              <span style={{
+                ...styles.statusBadge,
+                ...(gerente?.ativo ? styles.statusActive : styles.statusInactive)
+              }}>
+                {gerente?.ativo ? 'Ativo' : 'Inativo'}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div style={responsiveStyles.mainContent}>
+      <div className="gerente-main" style={responsiveStyles.mainContent}>
+        {/* Saudação clara e legível da prévia aprovada */}
+        <div className="gerente-page-head" style={styles.pageHead}>
+          <div>
+            <h1 style={styles.pageHeadTitle}>{tituloSecao}</h1>
+            <p style={styles.pageHeadSub}>{subtituloSecao}</p>
+          </div>
+          <div className="gerente-head-date" style={styles.headDate}>{dataHoje}</div>
+        </div>
         {erro && (
           <div style={styles.error}>
             {erro}
@@ -1568,7 +1729,7 @@ function DashboardGerente({ user }) {
 
         {success && <div style={styles.success}>{success}</div>}
 
-        <div style={styles.contentArea}>
+        <div className="gerente-content" style={styles.contentArea}>
           {activeSection === 'dashboard' && renderDashboard()}
           {activeSection === 'perfil' && renderMeuPerfil()}
           {activeSection === 'usuarios' && renderUsuarios()}
