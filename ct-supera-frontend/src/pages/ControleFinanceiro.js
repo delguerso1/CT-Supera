@@ -22,12 +22,6 @@ function mensagemErroCarregamento(err) {
   return err?.response?.data?.error || err?.message || 'Erro ao carregar dados.';
 }
 
-const styles = {
-  formGroup: { marginBottom: '1rem' },
-  label: { fontWeight: 'bold' },
-  input: { width: '100%', padding: '0.5rem' }
-};
-
 function ControleFinanceiro({ user, onDataChange }) {
   const [dashboard, setDashboard] = useState(null);
   const [mensalidades, setMensalidades] = useState([]);
