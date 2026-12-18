@@ -24,7 +24,7 @@ lógica sem chamar o Access Validate de novo.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from typing import Optional, Tuple
 
 from django.db import transaction
@@ -117,7 +117,7 @@ def extract_checkin_datetime(payload: dict) -> Optional[datetime]:
                 ts /= 1000
             try:
                 return timezone.localtime(
-                    datetime.fromtimestamp(ts, tz=timezone.utc)
+                    datetime.fromtimestamp(ts, tz=dt_timezone.utc)
                 )
             except (OverflowError, OSError, ValueError):
                 continue
