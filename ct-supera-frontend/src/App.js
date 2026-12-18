@@ -113,14 +113,10 @@ function ProtectedRoute({ children, requiredType, allowContractAccess = false })
   return React.cloneElement(children, { user });
 }
 
-function App() {
+function RotasComErrorBoundary() {
+  const location = useLocation();
   return (
-    <Router>
-      <AnalyticsPageView />
-      <div className="App">
-        <Navbar />
-        <main className="main-content-offset">
-        <ErrorBoundary>
+        <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando…</div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -181,6 +177,17 @@ function App() {
         </Routes>
         </Suspense>
         </ErrorBoundary>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AnalyticsPageView />
+      <div className="App">
+        <Navbar />
+        <main className="main-content-offset">
+        <RotasComErrorBoundary />
         </main>
         <Footer />
       </div>
