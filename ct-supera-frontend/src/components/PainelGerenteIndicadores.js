@@ -8,16 +8,16 @@ import api from '../services/api';
 // renderizar — cada seção só monta quando está ativa, então o endpoint é
 // chamado uma vez por tela, sem duplicar.
 // Visual claro na direção aprovada: teal do CT + amarelo areia #E0CC98 da logo.
-const TEAL = '#1F6C86';
+const TEAL = '#1a7591';
 const AREIA = '#E0CC98';
 
 const styles = {
   cardFull: {
     backgroundColor: 'white',
-    borderRadius: '12px',
+    borderRadius: '16px',
     padding: '24px',
-    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-    border: '1px solid #e0e0e0',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)',
+    border: '1px solid #dce6e9',
     marginBottom: '20px',
   },
   title: {
@@ -30,7 +30,7 @@ const styles = {
   },
   subtitle: {
     fontSize: '13px',
-    color: '#888',
+    color: '#5d747d',
     margin: '0 0 16px',
   },
   chart: {
@@ -96,12 +96,12 @@ const styles = {
     borderRadius: '999px',
     fontWeight: 700,
     fontSize: '14px',
-    backgroundColor: '#fdecea',
-    color: '#c62828',
+    backgroundColor: '#fbe7e3',
+    color: '#b3372a',
   },
   attentionBadgeZero: {
-    backgroundColor: '#e8f5e9',
-    color: '#2e7d32',
+    backgroundColor: '#e2f3e9',
+    color: '#177a4c',
   },
   attentionText: { flex: 1 },
   attentionHint: {
@@ -132,7 +132,7 @@ const styles = {
   },
   occupancyMeta: {
     fontSize: '12px',
-    color: '#888',
+    color: '#5d747d',
     marginTop: '2px',
   },
   track: {
@@ -148,27 +148,27 @@ const styles = {
     backgroundColor: TEAL,
   },
   fillFull: {
-    backgroundColor: '#c62828',
+    backgroundColor: '#e4572e',
   },
   fullBadge: {
     padding: '2px 8px',
     borderRadius: '999px',
-    backgroundColor: '#fdecea',
-    color: '#c62828',
+    backgroundColor: '#fbe7e3',
+    color: '#b3372a',
     fontSize: '12px',
     fontWeight: 700,
     whiteSpace: 'nowrap',
   },
   noData: {
-    color: '#888',
+    color: '#5d747d',
     fontSize: '14px',
   },
   errorBox: {
     backgroundColor: 'white',
-    borderRadius: '12px',
+    borderRadius: '16px',
     padding: '20px 24px',
-    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-    border: '1px solid #e0e0e0',
+    boxShadow: '0 1px 2px rgba(8,47,62,0.05), 0 8px 24px -16px rgba(8,47,62,0.22)',
+    border: '1px solid #dce6e9',
     marginBottom: '20px',
     color: '#666',
     fontSize: '14px',
