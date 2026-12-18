@@ -1006,7 +1006,16 @@ function DashboardGerente({ user }) {
         </div>
       </div>
 
-      <PainelGerenteIndicadores onAbrirSecao={setActiveSection} />
+      <PainelGerenteIndicadores
+        onAbrirSecao={(secao) => {
+          // "Turmas cheias" abre a lista de centros, não o último centro aberto.
+          if (secao === 'centros') {
+            voltarListaCentros();
+          } else {
+            setActiveSection(secao);
+          }
+        }}
+      />
 
       <div style={styles.contentArea}>
         <h3 style={{...styles.contentTitle, fontSize: '20px'}}>
