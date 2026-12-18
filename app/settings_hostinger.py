@@ -338,5 +338,6 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
         'LOCATION': '/tmp/ct-supera-cache',
+        'OPTIONS': {'MAX_ENTRIES': 10000},  # teto alto: limpeza não apaga contador de throttle nem chave de mensalidades
     }
 }
