@@ -152,6 +152,7 @@ REST_FRAMEWORK = {
     ],
 }
 
+REST_FRAMEWORK['NUM_PROXIES'] = 1  # só o nginx na frente
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
     # Limite por IP nas rotas públicas sensíveis (login por CPF etc.)
     'login': '10/min',

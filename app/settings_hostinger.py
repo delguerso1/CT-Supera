@@ -127,7 +127,8 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
-    'DEFAULT_THROTTLE_RATES': {
+    'NUM_PROXIES': 1,  # só o nginx na frente: throttle usa o IP que ele acrescentou, não o forjado pelo cliente
+        'DEFAULT_THROTTLE_RATES': {
         'login': '10/min',
         'recuperacao_senha': '5/min',
         'primeiro_acesso': '5/min',
@@ -329,4 +330,13 @@ LOGGING = {
             'propagate': False,
         },
     },
+}
+
+# Cache compartilhado entre os workers do Gunicorn (contadores do throttle
+# do login contam uma vez só, não uma por worker). VPS única: arquivo resolve.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': '/tmp/ct-supera-cache',
+    }
 }
