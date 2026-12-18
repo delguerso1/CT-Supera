@@ -277,6 +277,29 @@ def _vincular_booking(booking, cadastro, user_data, validate_response, checkin_e
 def _criar_avulso(cadastro, gympass_id, gym_id, ct, checkin_em, validate_response, evento):
     slot = _inferir_slot(ct, checkin_em)
     chave = _chave_avulso(gympass_id, checkin_em, ct, slot)
+    if evento is not None:
+        # Reprocessamento do mesmo evento: se a inferência mudou desde a
+        # criação (ex.: slot passou a existir), repara o avulso existente em
+        # vez de tentar inserir outro com o mesmo evento (OneToOne).
+        existente = WellhubCheckinAvulso.objects.filter(evento=evento).first()
+        if existente is not None:
+            campos = []
+            if existente.chave_idempotencia != chave and not WellhubCheckinAvulso.objects.filter(
+                chave_idempotencia=chave
+            ).exclude(pk=existente.pk).exists():
+                existente.chave_idempotencia = chave
+                campos.append("chave_idempotencia")
+            if slot is not None and existente.slot_id != slot.pk:
+                existente.slot = slot
+                existente.turma = slot.turma
+                campos.extend(["slot", "turma"])
+            if ct is not None and existente.ct_id != ct.pk:
+                existente.ct = ct
+                campos.append("ct")
+            if campos:
+                campos.append("atualizado_em")
+                existente.save(update_fields=campos)
+            return existente, "avulso_existente"
     avulso, created = WellhubCheckinAvulso.objects.get_or_create(
         chave_idempotencia=chave,
         defaults={

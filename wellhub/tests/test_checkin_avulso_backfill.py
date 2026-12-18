@@ -230,6 +230,36 @@ class WellhubCheckinAvulsoTests(TestCase):
         resp = client.get("/api/wellhub/checkins-avulsos/")
         self.assertEqual(resp.status_code, 403)
 
+    @patch("wellhub.services.checkins.WellhubClient")
+    def test_reprocessar_evento_com_inferencia_mudada_repara_avulso(self, mock_cls):
+        # Bugbot PR #42: mesmo evento, chave muda (hora -> slot) não pode
+        # tentar inserir segundo avulso com o mesmo evento.
+        self._mock_client(mock_cls)
+        evento = WellhubWebhookEvent.objects.create(
+            event_id="evt-muda-inferencia",
+            event_type="checkin",
+            payload=_payload("2002", nome="Bia Souza"),
+            processed=True,
+        )
+        handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"),
+            evento=evento,
+            occurred_at=self._em(9, 5),
+        )
+        avulso = WellhubCheckinAvulso.objects.get()
+        self.assertIsNone(avulso.turma)
+
+        acao, _ = handle_checkin_occurred(
+            _payload("2002", nome="Bia Souza"),
+            evento=evento,
+            occurred_at=self._em(8, 7),
+        )
+        self.assertEqual(acao, "avulso_existente")
+        self.assertEqual(WellhubCheckinAvulso.objects.count(), 1)
+        avulso.refresh_from_db()
+        self.assertEqual(avulso.turma, self.turma8)
+        self.assertEqual(avulso.slot, self.slot8)
+
     def _evento(self, event_id, payload, *, processed, error="", quando=None):
         evento = WellhubWebhookEvent.objects.create(
             event_id=event_id,
