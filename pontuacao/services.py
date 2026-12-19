@@ -483,9 +483,59 @@ def _slug(texto):
     return re.sub(r"[^a-z0-9]+", "-", ascii_txt).strip("-")[:80]
 
 
+def _chave_base_torneio(*, aluno, data_torneio, nome, evento):
+    if evento is not None:
+        return f"torneio:evento:{evento.id}:{aluno.id}"
+    return f"torneio:{aluno.id}:{data_torneio.isoformat()}:{_slug(nome)}"
+
+
+def _creditos_torneio(aluno, chave_base):
+    """Créditos de torneio deste aluno neste evento (chave original e relançamentos)."""
+    return LancamentoPontuacao.objects.filter(
+        aluno=aluno,
+        tipo=LancamentoPontuacao.TIPO_TORNEIO,
+    ).filter(
+        Q(chave_idempotencia=chave_base)
+        | Q(chave_idempotencia__startswith=f"{chave_base}:")
+    ).order_by("id")
+
+
+def _ids_estornados(credito_ids):
+    if not credito_ids:
+        return set()
+    return set(
+        LancamentoPontuacao.objects.filter(
+            tipo=LancamentoPontuacao.TIPO_ESTORNO,
+            referencia_tipo="estorno",
+            referencia_id__in=credito_ids,
+        ).values_list("referencia_id", flat=True)
+    )
+
+
+def _saldo_torneio(creditos):
+    credito_ids = [c.id for c in creditos]
+    if not credito_ids:
+        return 0
+    total_creditos = sum(c.pontos for c in creditos)
+    total_estornos = (
+        LancamentoPontuacao.objects.filter(
+            tipo=LancamentoPontuacao.TIPO_ESTORNO,
+            referencia_tipo="estorno",
+            referencia_id__in=credito_ids,
+        ).aggregate(total=Sum("pontos"))["total"]
+        or 0
+    )
+    return total_creditos + total_estornos
+
+
 def lancar_torneio(*, gerente, aluno, nome=None, data_torneio=None, colocacao=0, evento=None):
-    """Participação 30 + bônus de pódio; só pódio anual. Idempotente por
-    aluno + data + nome do torneio (repetir não duplica)."""
+    """Participação 30 + bônus de pódio; só pódio anual.
+
+    Idempotente enquanto o saldo ativo já for o da colocação pedida.
+    Mudança de colocação estorna o crédito vigente e lança o novo valor.
+    Depois de um estorno, um novo lançamento volta a creditar o aluno.
+    O livro-razão permanece append-only: nada é editado nem apagado.
+    """
     if evento is not None:
         nome = evento.nome
         data_torneio = evento.data
@@ -500,27 +550,53 @@ def lancar_torneio(*, gerente, aluno, nome=None, data_torneio=None, colocacao=0,
     descricao = f"Torneio {nome} — participação"
     if colocacao:
         descricao += f" + {colocacao}º lugar"
-    lancamento, criado = LancamentoPontuacao.objects.get_or_create(
-        chave_idempotencia=(
-            f"torneio:evento:{evento.id}:{aluno.id}"
-            if evento is not None
-            else f"torneio:{aluno.id}:{data_torneio.isoformat()}:{_slug(nome)}"
-        ),
-        defaults={
-            "aluno": aluno,
-            "temporada_ano": ano_temporada(),
-            "escopo": LancamentoPontuacao.ESCOPO_ANUAL,
-            "turno": None,
-            "tipo": LancamentoPontuacao.TIPO_TORNEIO,
-            "pontos": pontos,
-            "data_referencia": data_torneio,
-            "descricao": descricao,
-            "referencia_tipo": "torneio",
-            "referencia_id": evento.id if evento is not None else None,
-            "autor": gerente,
-        },
+    chave_base = _chave_base_torneio(
+        aluno=aluno, data_torneio=data_torneio, nome=nome, evento=evento
     )
-    return lancamento, criado
+
+    for _ in range(3):
+        try:
+            with transaction.atomic():
+                creditos = list(_creditos_torneio(aluno, chave_base).select_for_update())
+                saldo = _saldo_torneio(creditos)
+                if saldo == pontos:
+                    atuais = [
+                        c for c in creditos if c.id not in _ids_estornados([c.id for c in creditos])
+                    ]
+                    vigente = atuais[-1] if atuais else creditos[-1]
+                    return vigente, False
+
+                estornados = _ids_estornados([c.id for c in creditos])
+                for credito in creditos:
+                    if credito.id not in estornados:
+                        estornar_lancamento(
+                            gerente=gerente,
+                            lancamento=credito,
+                            motivo="Correção de colocação do torneio"
+                            if saldo
+                            else "Relançamento após estorno",
+                        )
+
+                seq = len(creditos)
+                chave = chave_base if seq == 0 else f"{chave_base}:n{seq}"
+                lancamento = LancamentoPontuacao.objects.create(
+                    aluno=aluno,
+                    temporada_ano=ano_temporada(),
+                    escopo=LancamentoPontuacao.ESCOPO_ANUAL,
+                    turno=None,
+                    tipo=LancamentoPontuacao.TIPO_TORNEIO,
+                    pontos=pontos,
+                    data_referencia=data_torneio,
+                    descricao=descricao,
+                    referencia_tipo="torneio",
+                    referencia_id=evento.id if evento is not None else None,
+                    chave_idempotencia=chave,
+                    autor=gerente,
+                )
+                return lancamento, True
+        except IntegrityError:
+            continue
+    raise IntegrityError(f"Não foi possível lançar o torneio {chave_base}")
 
 
 def ajuste_manual(*, gerente, aluno, pontos, escopo, turno, motivo, data_ref=None):

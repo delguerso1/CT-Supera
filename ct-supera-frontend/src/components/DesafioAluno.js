@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import api from '../services/api';
 import TopicoExpansivel from './TopicoExpansivel';
 import RegrasDesafio from './RegrasDesafio';
@@ -58,24 +58,35 @@ function TabelaRanking({ itens, vazio }) {
 export default function DesafioAluno() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
+  const [erroExtrato, setErroExtrato] = useState('');
   const [paginaExtrato, setPaginaExtrato] = useState(1);
+  const dadosCarregados = useRef(false);
 
   useEffect(() => {
     let ativo = true;
     api
       .get('pontuacao/meu/', { params: { extrato_pagina: paginaExtrato } })
       .then(({ data }) => {
-        if (ativo) setDados(data);
+        if (!ativo) return;
+        dadosCarregados.current = true;
+        setDados(data);
+        setErro('');
+        setErroExtrato('');
       })
       .catch(() => {
-        if (ativo) setErro('Não foi possível carregar o Desafio agora. Tente de novo em instantes.');
+        if (!ativo) return;
+        if (dadosCarregados.current) {
+          setErroExtrato('Não foi possível carregar esta página do extrato. Tente de novo.');
+        } else {
+          setErro('Não foi possível carregar o Desafio agora. Tente de novo em instantes.');
+        }
       });
     return () => {
       ativo = false;
     };
   }, [paginaExtrato]);
 
-  if (erro) return <div style={styles.erro}>{erro}</div>;
+  if (erro && !dados) return <div style={styles.erro}>{erro}</div>;
   if (!dados) return <p style={styles.vazio}>Carregando o Desafio…</p>;
 
   const bonus = dados.bonus_anual || {};
@@ -122,6 +133,7 @@ export default function DesafioAluno() {
       </TopicoExpansivel>
 
       <TopicoExpansivel titulo="Meu extrato de pontos" icone="🧾">
+        {erroExtrato ? <div style={styles.erro}>{erroExtrato}</div> : null}
         {extrato.total === 0 ? (
           <p style={styles.vazio}>Nenhum lançamento ainda.</p>
         ) : (

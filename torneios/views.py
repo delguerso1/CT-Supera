@@ -285,7 +285,10 @@ class InscricaoPixStatusAPIView(APIView):
         inscricao = InscricaoDupla.objects.select_related("evento").filter(id=inscricao_id).first()
         if not inscricao or not _pode_ver_inscricao(request, inscricao):
             return Response({"detail": "Inscrição não encontrada."}, status=status.HTTP_404_NOT_FOUND)
-        services.consultar_pix_inscricao(inscricao)
+        try:
+            services.consultar_pix_inscricao(inscricao)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         inscricao.refresh_from_db()
         return Response(services.serializar_inscricao(inscricao, incluir_pix=True))
 

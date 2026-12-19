@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../services/api';
 import TopicoExpansivel from './TopicoExpansivel';
 import RegrasDesafio from './RegrasDesafio';
@@ -99,28 +99,36 @@ export default function DesafioGerente() {
   const [lancTorneio, setLancTorneio] = useState({ aluno_id: '', evento_id: '', colocacao: '0' });
   const [ajuste, setAjuste] = useState({ aluno_id: '', pontos: '', escopo: 'turno', turno: '1', motivo: '' });
   const [premios, setPremios] = useState({ premio_turno: '', premio_anual: '' });
+  const premiosEditados = useRef(false);
 
   const carregar = useCallback(() => {
     api
       .get('pontuacao/gerente/')
       .then(({ data }) => {
         setDados(data);
-        setPremios({
-          premio_turno: data.competicao.premio_turno || '',
-          premio_anual: data.competicao.premio_anual || '',
-        });
+        if (!premiosEditados.current) {
+          setPremios({
+            premio_turno: data.competicao.premio_turno || '',
+            premio_anual: data.competicao.premio_anual || '',
+          });
+        }
       })
       .catch(() => setErro('Não foi possível carregar a pontuação agora.'));
   }, []);
 
   useEffect(carregar, [carregar]);
 
-  const enviar = async (fn, mensagem) => {
+  const enviar = async (fn, mensagem, { sincronizarPremios = false } = {}) => {
     setErro('');
     setOk('');
     try {
-      await fn();
-      setOk(mensagem);
+      const resposta = await fn();
+      if (sincronizarPremios) premiosEditados.current = false;
+      if (resposta?.data?.duplicado) {
+        setOk('Este aluno já tem esses pontos de torneio lançados. A pontuação não foi alterada.');
+      } else {
+        setOk(mensagem);
+      }
       carregar();
     } catch (e) {
       setErro(e?.response?.data?.error || e?.response?.data?.detail || 'Não foi possível salvar. Confira os campos.');
@@ -300,20 +308,30 @@ export default function DesafioGerente() {
           style={styles.form}
           onSubmit={(ev) => {
             ev.preventDefault();
-            enviar(() => api.put('pontuacao/gerente/config/', premios), 'Prêmios atualizados.');
+            enviar(
+              () => api.put('pontuacao/gerente/config/', premios),
+              'Prêmios atualizados.',
+              { sincronizarPremios: true }
+            );
           }}
         >
           <label style={styles.label}>
             Prêmio do top 5 de cada turno
             <input style={styles.input} value={premios.premio_turno}
               placeholder="Ex.: camisa do CT"
-              onChange={(e) => setPremios({ ...premios, premio_turno: e.target.value })} />
+              onChange={(e) => {
+                premiosEditados.current = true;
+                setPremios({ ...premios, premio_turno: e.target.value });
+              }} />
           </label>
           <label style={styles.label}>
             Prêmio do pódio anual
             <input style={styles.input} value={premios.premio_anual}
               placeholder="Ex.: kit Supera"
-              onChange={(e) => setPremios({ ...premios, premio_anual: e.target.value })} />
+              onChange={(e) => {
+                premiosEditados.current = true;
+                setPremios({ ...premios, premio_anual: e.target.value });
+              }} />
           </label>
           <button type="submit" style={styles.botao}>Salvar prêmios</button>
         </form>

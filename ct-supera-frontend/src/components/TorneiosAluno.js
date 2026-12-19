@@ -67,10 +67,15 @@ export default function TorneiosAluno() {
     setErro('');
     setOk('');
     try {
-      await api.post(`torneios/eventos/${evento.id}/inscricoes/`, {
+      const { data } = await api.post(`torneios/eventos/${evento.id}/inscricoes/`, {
         atleta2_nome: parceiro[evento.id] || '',
       });
-      setOk('Inscrição feita. Conclua o pagamento para confirmar a dupla.');
+      const gratuita = Number(data?.valor) === 0 || data?.status === 'pago';
+      setOk(
+        gratuita
+          ? 'Inscrição feita. A dupla já está confirmada.'
+          : 'Inscrição feita. Conclua o pagamento para confirmar a dupla.'
+      );
       carregar();
     } catch (e) {
       setErro(e.response?.data?.detail || 'Não foi possível fazer a inscrição.');

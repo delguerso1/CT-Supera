@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from financeiro.pix_utils import gerar_qr_pix_png_bytes, normalizar_codigo_pix
@@ -139,6 +140,19 @@ def _nome_aluno(aluno):
     return nome or aluno.username
 
 
+def _evento_da_inscricao(inscricao):
+    if not inscricao.evento_id:
+        return None
+    return EventoTorneio.objects.filter(id=inscricao.evento_id).first()
+
+
+def _garantir_evento_aceitavel(inscricao):
+    evento = _evento_da_inscricao(inscricao)
+    if evento is not None and evento.status == "cancelado":
+        raise ValueError("Este torneio foi cancelado.")
+    return evento
+
+
 def criar_inscricao(evento, dados, *, aluno=None, origem_publica=False):
     if not inscricoes_estao_abertas(evento):
         raise ValueError("As inscrições deste torneio não estão abertas.")
@@ -167,33 +181,42 @@ def criar_inscricao(evento, dados, *, aluno=None, origem_publica=False):
         if len(cpf) != 11:
             raise ValueError("Informe o CPF do responsável pela inscrição.")
 
-    if aluno is not None:
-        ja_inscrito = InscricaoDupla.objects.filter(
-            evento=evento, aluno=aluno
-        ).exclude(status="cancelado")
-        if ja_inscrito.exists():
-            raise ValueError("Você já tem uma inscrição neste torneio.")
+    with transaction.atomic():
+        EventoTorneio.objects.select_for_update().filter(pk=evento.pk).first()
+        if aluno is not None:
+            ja_inscrito = InscricaoDupla.objects.filter(
+                evento=evento, aluno=aluno
+            ).exclude(status="cancelado")
+            if ja_inscrito.exists():
+                raise ValueError("Você já tem uma inscrição neste torneio.")
+        if cpf:
+            ja_cpf = InscricaoDupla.objects.filter(
+                evento=evento, cpf=cpf
+            ).exclude(status="cancelado")
+            if ja_cpf.exists():
+                raise ValueError("Já existe uma inscrição ativa neste torneio para este CPF.")
 
-    valor = evento.valor_inscricao or Decimal("0.00")
-    inscricao = InscricaoDupla.objects.create(
-        evento=evento,
-        aluno=aluno,
-        atleta1_nome=atleta1,
-        atleta2_nome=atleta2,
-        telefone=telefone,
-        email=email or (getattr(aluno, "email", "") if aluno else ""),
-        cpf=cpf,
-        valor=valor,
-        status="pago" if valor == 0 else "pendente",
-        pago_em=timezone.now() if valor == 0 else None,
-        codigo_acesso=secrets.token_urlsafe(24),
-    )
+        valor = evento.valor_inscricao or Decimal("0.00")
+        inscricao = InscricaoDupla.objects.create(
+            evento=evento,
+            aluno=aluno,
+            atleta1_nome=atleta1,
+            atleta2_nome=atleta2,
+            telefone=telefone,
+            email=email or (getattr(aluno, "email", "") if aluno else ""),
+            cpf=cpf,
+            valor=valor,
+            status="pago" if valor == 0 else "pendente",
+            pago_em=timezone.now() if valor == 0 else None,
+            codigo_acesso=secrets.token_urlsafe(24),
+        )
     return inscricao
 
 
 def confirmar_pagamento(inscricao):
     if inscricao.status == "cancelado":
         raise ValueError("Inscrição cancelada.")
+    _garantir_evento_aceitavel(inscricao)
     if inscricao.status != "pago":
         inscricao.status = "pago"
         inscricao.pago_em = timezone.now()
@@ -206,6 +229,7 @@ def gerar_pix_inscricao(inscricao):
         raise ValueError("Esta inscrição já está paga.")
     if inscricao.status == "cancelado":
         raise ValueError("Inscrição cancelada.")
+    _garantir_evento_aceitavel(inscricao)
     if inscricao.valor <= 0:
         return confirmar_pagamento(inscricao)
 
@@ -248,6 +272,9 @@ def gerar_pix_inscricao(inscricao):
 
 def consultar_pix_inscricao(inscricao):
     if inscricao.status == "pago" or not inscricao.txid:
+        return inscricao
+    evento = _evento_da_inscricao(inscricao)
+    if evento is not None and evento.status == "cancelado":
         return inscricao
     try:
         from financeiro.c6_client import c6_client

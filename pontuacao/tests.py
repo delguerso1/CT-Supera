@@ -312,6 +312,72 @@ class TestTorneioEBonus(BasePontuacao):
         services.estornar_lancamento(gerente=self.gerente, lancamento=lanc)
         self.assertEqual(self.total(aluno, "anual"), 0)
 
+    def test_torneio_muda_colocacao_sem_duplicar_saldo(self):
+        aluno = self.aluno()
+        lanc, criado = services.lancar_torneio(
+            gerente=self.gerente, aluno=aluno, nome="Torneio Y",
+            data_torneio=date(ANO, 3, 13), colocacao=0,
+        )
+        self.assertTrue(criado)
+        self.assertEqual(self.total(aluno, "anual"), 30)
+
+        atualizado, criado2 = services.lancar_torneio(
+            gerente=self.gerente, aluno=aluno, nome="Torneio Y",
+            data_torneio=date(ANO, 3, 13), colocacao=1,
+        )
+        self.assertTrue(criado2)
+        self.assertNotEqual(atualizado.id, lanc.id)
+        self.assertEqual(atualizado.pontos, 60)
+        self.assertEqual(self.total(aluno, "anual"), 60)
+        # Livro-razão append-only: crédito original, estorno e novo crédito.
+        self.assertEqual(
+            LancamentoPontuacao.objects.filter(aluno=aluno, tipo="torneio").count(), 2
+        )
+        self.assertEqual(
+            LancamentoPontuacao.objects.filter(aluno=aluno, tipo="estorno").count(), 1
+        )
+
+        repetido, criado3 = services.lancar_torneio(
+            gerente=self.gerente, aluno=aluno, nome="Torneio Y",
+            data_torneio=date(ANO, 3, 13), colocacao=1,
+        )
+        self.assertFalse(criado3)
+        self.assertEqual(repetido.id, atualizado.id)
+        self.assertEqual(self.total(aluno, "anual"), 60)
+
+    def test_torneio_relanca_depois_de_estorno(self):
+        aluno = self.aluno()
+        lanc, _ = services.lancar_torneio(
+            gerente=self.gerente, aluno=aluno, nome="Torneio Z",
+            data_torneio=date(ANO, 3, 13), colocacao=2,
+        )
+        services.estornar_lancamento(gerente=self.gerente, lancamento=lanc)
+        self.assertEqual(self.total(aluno, "anual"), 0)
+
+        novo, criado = services.lancar_torneio(
+            gerente=self.gerente, aluno=aluno, nome="Torneio Z",
+            data_torneio=date(ANO, 3, 13), colocacao=2,
+        )
+        self.assertTrue(criado)
+        self.assertNotEqual(novo.id, lanc.id)
+        self.assertEqual(novo.pontos, 50)
+        self.assertEqual(self.total(aluno, "anual"), 50)
+
+        repetido, criado2 = services.lancar_torneio(
+            gerente=self.gerente, aluno=aluno, nome="Torneio Z",
+            data_torneio=date(ANO, 3, 13), colocacao=2,
+        )
+        self.assertFalse(criado2)
+        self.assertEqual(repetido.id, novo.id)
+        self.assertEqual(self.total(aluno, "anual"), 50)
+
+        # Original permanece no ledger; o relançamento não reabre a linha antiga.
+        lanc.refresh_from_db()
+        self.assertEqual(lanc.pontos, 50)
+        self.assertEqual(
+            LancamentoPontuacao.objects.filter(aluno=aluno, tipo="torneio").count(), 2
+        )
+
     def _mensalidades_em_dia(self, aluno, meses):
         for mes in meses:
             venc = date(ANO, mes, 10)
@@ -463,6 +529,36 @@ class TestPermissoesAPI(BasePontuacao):
         )
         self.assertEqual(resp.status_code, 201)
         self.assertEqual(resp.data["pontos"], 50)
+        self.assertFalse(resp.data["duplicado"])
+
+        resp = self.client.post(
+            "/api/pontuacao/gerente/torneio/",
+            {
+                "aluno_id": self.aluno.id,
+                "nome": "Torneio de Verão",
+                "data": f"{ANO}-03-13",
+                "colocacao": 2,
+            },
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.data["duplicado"])
+        self.assertEqual(resp.data["pontos"], 50)
+
+        resp = self.client.post(
+            "/api/pontuacao/gerente/torneio/",
+            {
+                "aluno_id": self.aluno.id,
+                "nome": "Torneio de Verão",
+                "data": f"{ANO}-03-13",
+                "colocacao": 1,
+            },
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201)
+        self.assertFalse(resp.data["duplicado"])
+        self.assertEqual(resp.data["pontos"], 60)
+        self.assertEqual(self.total(self.aluno, "anual"), 67)
 
         # Ajuste sem motivo é recusado; com motivo, auditado.
         resp = self.client.post(

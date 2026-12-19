@@ -8,8 +8,14 @@ import api from '../services/api';
 
 jest.mock('../services/api', () => ({
   __esModule: true,
-  default: { get: jest.fn() },
+  default: { get: jest.fn(), post: jest.fn(), put: jest.fn() },
 }));
+
+beforeEach(() => {
+  api.get.mockReset();
+  api.post.mockReset();
+  api.put.mockReset();
+});
 
 test('Regras do Desafio apresenta as regras aprovadas', () => {
   render(<RegrasDesafio />);
@@ -228,4 +234,105 @@ test('extrato do aluno busca página no backend', async () => {
   expect(api.get).toHaveBeenLastCalledWith('pontuacao/meu/', {
     params: { extrato_pagina: 2 },
   });
+});
+
+const dadosAluno = (pagina, itens) => ({
+  data: {
+    competicao: { nome: 'Desafio CT Supera 2027', premio_turno: '', premio_anual: '' },
+    turno_atual: 1,
+    meus_pontos_turno: 70,
+    minha_posicao_turno: 2,
+    meus_pontos_anual: 70,
+    minha_posicao_anual: 2,
+    bonus_anual: { status: 'provisorio', pontos: 15, mensalidades_pagas_em_dia: 3, minimo_mensalidades: 3 },
+    top5_turno: [{ aluno_id: 1, nome: 'Ana S.', pontos: 70, posicao: 1 }],
+    podio_anual: [{ aluno_id: 1, nome: 'Ana S.', pontos: 70, posicao: 1 }],
+    extrato: { itens, pagina, por_pagina: 10, total: 12, total_paginas: 2 },
+    regras: [],
+  },
+});
+
+test('falha ao paginar o extrato mantém o painel do aluno visível', async () => {
+  const lanc = (id) => ({
+    id,
+    data_referencia: '2027-02-01',
+    descricao: `Lançamento ${id}`,
+    escopo: 'turno',
+    pontos: 7,
+  });
+  api.get
+    .mockResolvedValueOnce(dadosAluno(1, Array.from({ length: 10 }, (_, i) => lanc(i + 1))))
+    .mockRejectedValueOnce(new Error('falha de rede'));
+  render(<DesafioAluno />);
+  expect(await screen.findByText('Pontos no ano')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /Meu extrato de pontos/ }));
+  expect(screen.getByText('Lançamento 10')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima página: extrato de pontos' }));
+  expect(
+    await screen.findByText('Não foi possível carregar esta página do extrato. Tente de novo.')
+  ).toBeVisible();
+  expect(screen.getByText('Pontos no ano')).toBeVisible();
+  expect(screen.getByText('Lançamento 10')).toBeVisible();
+  expect(screen.getAllByText('Ana S.').length).toBeGreaterThanOrEqual(1);
+  expect(
+    screen.queryByText('Não foi possível carregar o Desafio agora. Tente de novo em instantes.')
+  ).not.toBeInTheDocument();
+});
+
+const dadosGerente = (premioTurno = '', premioAnual = '') => ({
+  data: {
+    competicao: {
+      nome: 'Desafio CT Supera 2027',
+      premio_turno: premioTurno,
+      premio_anual: premioAnual,
+    },
+    ranking_turno1: rankingFake(2),
+    ranking_turno2: rankingFake(1, 'Segundo'),
+    ranking_anual: rankingFake(2, 'Anual'),
+    alunos: [{ id: 1, nome: 'Ana Silva' }],
+    lancamentos_recentes: [],
+    eventos: [
+      {
+        id: 9,
+        nome: 'Torneio de Verão',
+        data: '2027-03-13',
+        status: 'inscricoes_abertas',
+        status_display: 'Inscrições abertas',
+      },
+    ],
+    regras: [],
+  },
+});
+
+test('edição de prêmios não salva sobrevive a outro lançamento', async () => {
+  api.get.mockResolvedValue(dadosGerente());
+  api.post.mockResolvedValue({ data: { id: 1, pontos: 30, duplicado: false } });
+  render(<DesafioGerente />);
+  fireEvent.click(await screen.findByRole('button', { name: /Prêmios/ }));
+  const premioTurno = screen.getByPlaceholderText('Ex.: camisa do CT');
+  fireEvent.change(premioTurno, { target: { value: 'Camisa rascunho' } });
+  expect(premioTurno).toHaveValue('Camisa rascunho');
+
+  fireEvent.click(screen.getByRole('button', { name: /Torneios do ano/ }));
+  fireEvent.change(screen.getAllByLabelText('Aluno')[0], { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Torneio'), { target: { value: '9' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Lançar pontos' }));
+  expect(await screen.findByText('Pontos de torneio lançados (só pódio anual).')).toBeVisible();
+  expect(screen.getByPlaceholderText('Ex.: camisa do CT')).toHaveValue('Camisa rascunho');
+});
+
+test('lançamento duplicado de torneio não finge que a colocação mudou', async () => {
+  api.get.mockResolvedValue(dadosGerente());
+  api.post.mockResolvedValue({ data: { id: 1, pontos: 30, duplicado: true } });
+  render(<DesafioGerente />);
+  fireEvent.click(await screen.findByRole('button', { name: /Torneios do ano/ }));
+  fireEvent.change(screen.getAllByLabelText('Aluno')[0], { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Torneio'), { target: { value: '9' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Lançar pontos' }));
+  expect(
+    await screen.findByText(
+      'Este aluno já tem esses pontos de torneio lançados. A pontuação não foi alterada.'
+    )
+  ).toBeVisible();
+  expect(screen.queryByText('Pontos de torneio lançados (só pódio anual).')).not.toBeInTheDocument();
 });
