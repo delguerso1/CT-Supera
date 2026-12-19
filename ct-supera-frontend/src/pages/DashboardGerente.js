@@ -10,6 +10,8 @@ import GerenciarCandidaturasTrabalho from '../pages/GerenciarCandidaturasTrabalh
 import GerenciarCadastrosWellhub from '../pages/GerenciarCadastrosWellhub';
 import PainelGerenteIndicadores from '../components/PainelGerenteIndicadores';
 import TopicoExpansivel from '../components/TopicoExpansivel';
+import DesafioGerente from '../components/DesafioGerente';
+import TorneiosGerente from '../components/TorneiosGerente';
 // Nova UI somente do gerente: CSS escopado em .gerente-ui (raiz deste
 // dashboard). Aluno/professor não recebem a classe nem são alterados.
 import './DashboardGerente.css';
@@ -1578,6 +1580,8 @@ function DashboardGerente({ user }) {
     centros: ['Centros de Treinamento', 'Estrutura, turmas e ocupação.'],
     relatorios: ['Relatórios', 'Receita mensal, relatórios em PDF, presenças e observações.'],
     financeiro: ['Controle Financeiro', 'Mensalidades, cobranças e recebimentos.'],
+    pontuacao: ['Desafio CT Supera', 'Pontuação, rankings e prêmios.'],
+    torneios: ['Torneios', 'Criação dos eventos, inscrições, valores e regras.'],
   };
   const [tituloSecao, subtituloSecao] =
     cabecalhosSecao[activeSection] || cabecalhosSecao.dashboard;
@@ -1699,6 +1703,30 @@ function DashboardGerente({ user }) {
             <span style={styles.menuIcon}>💰</span>
             <span style={styles.menuItemLabel}>Controle Financeiro</span>
           </div>
+          <div
+            className="gerente-menu-item"
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'pontuacao' && styles.activeMenuItem)
+            }}
+            onClick={() => setActiveSection('pontuacao')}
+            title="Desafio CT Supera: pontuação, rankings e prêmios"
+          >
+            <span style={styles.menuIcon}>🏆</span>
+            <span style={styles.menuItemLabel}>Desafio CT Supera</span>
+          </div>
+          <div
+            className="gerente-menu-item"
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'torneios' && styles.activeMenuItem)
+            }}
+            onClick={() => setActiveSection('torneios')}
+            title="Torneios: criação, inscrições, valores e regras"
+          >
+            <span style={styles.menuIcon}>🎾</span>
+            <span style={styles.menuItemLabel}>Torneios</span>
+          </div>
         </nav>
 
         <div className="gerente-profile" style={styles.profileSection}>
@@ -1754,6 +1782,8 @@ function DashboardGerente({ user }) {
           {activeSection === 'centros' && renderCentros()}
           {activeSection === 'relatorios' && renderRelatorios()}
           {activeSection === 'financeiro' && renderFinanceiro()}
+          {activeSection === 'pontuacao' && <DesafioGerente />}
+          {activeSection === 'torneios' && <TorneiosGerente />}
         </div>
       </div>
 

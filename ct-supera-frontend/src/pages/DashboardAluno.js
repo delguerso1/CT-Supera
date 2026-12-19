@@ -10,6 +10,8 @@ import {
   inputDateToApiDate,
 } from '../utils/dateApi';
 import { NAVBAR_HEIGHT_CSS } from '../constants/layout';
+import DesafioAluno from '../components/DesafioAluno';
+import TorneiosAluno from '../components/TorneiosAluno';
 
 // Hook para detectar tamanho da tela
 const useResponsive = () => {
@@ -2211,6 +2213,26 @@ function DashboardAluno({ user }) {
             <span style={styles.menuIcon}>💳</span>
             Pagamentos
           </div>
+          <div
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'desafio' && styles.activeMenuItem)
+            }}
+            onClick={() => handleSectionChange('desafio')}
+          >
+            <span style={styles.menuIcon}>🏆</span>
+            Desafio CT Supera
+          </div>
+          <div
+            style={{
+              ...styles.menuItem,
+              ...(activeSection === 'torneios' && styles.activeMenuItem)
+            }}
+            onClick={() => handleSectionChange('torneios')}
+          >
+            <span style={styles.menuIcon}>🎾</span>
+            Torneios
+          </div>
         </div>
       </div>
 
@@ -2302,6 +2324,8 @@ function DashboardAluno({ user }) {
           {activeSection === 'parq' && renderParq()}
           {activeSection === 'checkin' && renderCheckin()}
           {activeSection === 'pagamentos' && renderPagamentos()}
+          {activeSection === 'desafio' && <DesafioAluno />}
+          {activeSection === 'torneios' && <TorneiosAluno />}
         </div>
       </div>
     </div>

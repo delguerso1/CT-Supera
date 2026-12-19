@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import DesafioAnoPublico from '../components/DesafioAnoPublico';
 import { BANNER_DEVRA_DESKTOP, BANNER_DEVRA_MOBILE } from './bannerDevra';
 import Seo from '../components/Seo';
 import { PAGE_META } from '../seo/pageMeta';
@@ -254,7 +256,7 @@ function soltarConfetes() {
   requestAnimationFrame(animar);
 }
 
-function TorneiosPage() {
+function MaratonaSupera2026() {
   const [categoriaNome, setCategoriaNome] = useState(CATEGORIAS[0].nome);
   const [aba, setAba] = useState('duplas');
   const categoria = CATEGORIAS.find((item) => item.nome === categoriaNome) || CATEGORIAS[0];
@@ -387,7 +389,6 @@ function TorneiosPage() {
 
   return (
     <div className="torneios-page">
-      <Seo {...PAGE_META.torneios} />
 
       <header className="torneios-hero">
         <div className="torneios-hero__inner">
@@ -743,4 +744,150 @@ function TorneiosPage() {
   );
 }
 
-export default TorneiosPage;
+
+
+// Filtro por ano da aba de torneios (Renato, 2026-12-18):
+// - 2026: Maratona CT Supera existente, sem alteração de conteúdo/comportamento.
+// - 2027 em diante: lista com Desafio do ano e próximos torneios.
+// Extensível: anos futuros entram automaticamente no seletor.
+const ANO_MARATONA = 2026;
+const ANO_DESAFIO_INICIAL = 2027;
+const SECAO_DESAFIO = 'desafio';
+const SECAO_TORNEIOS = 'torneios';
+
+function anosDisponiveis() {
+  const anoAtual = new Date().getFullYear();
+  const ultimo = Math.max(ANO_DESAFIO_INICIAL, anoAtual);
+  const anos = [];
+  for (let ano = ANO_MARATONA; ano <= ultimo; ano += 1) anos.push(ano);
+  return anos;
+}
+
+function anoPadrao() {
+  const anos = anosDisponiveis();
+  const anoAtual = new Date().getFullYear();
+  if (anos.includes(anoAtual)) return anoAtual;
+  return anoAtual < ANO_MARATONA ? ANO_MARATONA : anos[anos.length - 1];
+}
+
+function HeroDesafioAno({ ano, secao, onVoltar }) {
+  const ehTorneios = secao === SECAO_TORNEIOS;
+  return (
+    <header className="torneios-hero">
+      <div className="torneios-hero__inner">
+        <button type="button" className="torneios-voltar" onClick={onVoltar}>
+          ← Temporada {ano}
+        </button>
+        <p className="torneios-hero__kicker">
+          {ehTorneios ? 'Agenda do ano' : 'Pontuação anual dos alunos'}
+        </p>
+        <div className="torneios-hero__row">
+          <div>
+            <h1>{ehTorneios ? `Próximos torneios de ${ano}` : `Desafio CT Supera ${ano}`}</h1>
+            <p className="torneios-hero__local">
+              {ehTorneios
+                ? 'Participar vale 30 pontos no pódio anual; pódio soma +10/+20/+30'
+                : 'Check-in, presença, mensalidade em dia e torneios valendo pontos o ano todo'}
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function ListaOpcoesAno({ ano, onEscolher }) {
+  return (
+    <div className="torneios-page">
+      <main className="torneios-opcoes">
+        <p className="torneios-opcoes__kicker">Temporada {ano}</p>
+        <h1>O que você quer ver?</h1>
+        <div className="torneios-opcoes__lista">
+          <button
+            type="button"
+            className="torneios-opcao"
+            onClick={() => onEscolher(SECAO_DESAFIO)}
+          >
+            <span className="torneios-opcao__icone" aria-hidden="true">🏅</span>
+            <span>
+              <strong>Desafio CT Supera {ano}</strong>
+              <small>Turnos, pódio anual, regras do desafio e desempate</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="torneios-opcao"
+            onClick={() => onEscolher(SECAO_TORNEIOS)}
+          >
+            <span className="torneios-opcao__icone" aria-hidden="true">🎾</span>
+            <span>
+              <strong>Próximos torneios de {ano}</strong>
+              <small>Agenda dos torneios do ano</small>
+            </span>
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default function TorneiosPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const anos = anosDisponiveis();
+  const anoParam = Number(searchParams.get('ano'));
+  const ano = anos.includes(anoParam) ? anoParam : anoPadrao();
+  const secaoParam = searchParams.get('secao');
+  const secao = secaoParam === SECAO_DESAFIO || secaoParam === SECAO_TORNEIOS ? secaoParam : '';
+
+  const selecionarAno = (novoAno) => {
+    setSearchParams({ ano: String(novoAno) }, { replace: true });
+  };
+
+  const selecionarSecao = (novaSecao) => {
+    setSearchParams({ ano: String(ano), secao: novaSecao }, { replace: true });
+  };
+
+  return (
+    <div className="torneios-anos">
+      <Seo {...PAGE_META.torneios} />
+      <nav
+        aria-label="Ano dos torneios"
+        style={{
+          display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center',
+          padding: '14px 16px 4px', backgroundColor: '#f5f7fa',
+        }}
+      >
+        {anos.map((opcao) => (
+          <button
+            key={opcao}
+            type="button"
+            aria-pressed={ano === opcao}
+            onClick={() => selecionarAno(opcao)}
+            style={{
+              padding: '9px 20px', borderRadius: '999px', cursor: 'pointer',
+              font: 'inherit', fontWeight: 700,
+              border: '1px solid #1a7591',
+              backgroundColor: ano === opcao ? '#1a7591' : 'white',
+              color: ano === opcao ? 'white' : '#0d4256',
+            }}
+          >
+            {opcao}
+          </button>
+        ))}
+      </nav>
+
+      {ano === ANO_MARATONA ? (
+        <MaratonaSupera2026 />
+      ) : secao ? (
+        <div className="torneios-page">
+          <HeroDesafioAno ano={ano} secao={secao} onVoltar={() => selecionarAno(ano)} />
+          <main style={{ maxWidth: '880px', margin: '0 auto', padding: '20px 16px 40px' }}>
+            <DesafioAnoPublico ano={ano} vista={secao} />
+          </main>
+        </div>
+      ) : (
+        <ListaOpcoesAno ano={ano} onEscolher={selecionarSecao} />
+      )}
+    </div>
+  );
+}
