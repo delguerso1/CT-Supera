@@ -1503,6 +1503,12 @@ class C6BankWebhookAPIView(APIView):
         # Busca a transação pela cobrança (txid)
         transacao = TransacaoC6Bank.objects.filter(txid=txid).first()
         if not transacao:
+            from torneios.services import confirmar_inscricao_por_txid
+
+            inscricao = confirmar_inscricao_por_txid(txid)
+            if inscricao and inscricao.status == "pago":
+                logger.info("PIX confirmado para inscrição de torneio (txid=%s).", txid)
+                return True
             logger.warning(
                 "Transação não encontrada para TXID: %s. PIX pode ter sido pago para cobrança não gerenciada por este sistema.",
                 txid,

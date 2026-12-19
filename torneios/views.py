@@ -1,11 +1,12 @@
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from usuarios.permissions import IsStaffCT
+from usuarios.permissions import IsGerente, IsStaffCT
 
-from .models import EventoTorneio, FotoPodio, Placar
+from .models import EventoTorneio, FotoPodio, InscricaoDupla, Placar
+from . import services
 
 
 def _serializar(placar):
@@ -127,26 +128,12 @@ class FotosPodioAPIView(APIView):
         return Response(_serializar_foto(foto, request))
 
 
-def _serializar_evento(evento):
-    return {
-        "id": evento.id,
-        "nome": evento.nome,
-        "data": evento.data.isoformat(),
-        "ano": evento.data.year,
-        "descricao": evento.descricao,
-        "status": evento.status,
-        "status_display": evento.get_status_display(),
-    }
-
-
 class EventosTorneioAPIView(APIView):
     """Lista pública de torneios anunciados por ano; cadastro só do gerente."""
 
     def get_permissions(self):
         if self.request.method == "GET":
             return [AllowAny()]
-        from usuarios.permissions import IsGerente
-
         return [IsGerente()]
 
     def get(self, request):
@@ -159,31 +146,159 @@ class EventosTorneioAPIView(APIView):
                 return Response(
                     {"detail": "Ano inválido."}, status=status.HTTP_400_BAD_REQUEST
                 )
-        return Response([_serializar_evento(e) for e in eventos])
+        if (
+            request.user
+            and request.user.is_authenticated
+            and getattr(request.user, "tipo", None) == "gerente"
+            and request.query_params.get("todos") == "1"
+        ):
+            eventos = EventoTorneio.objects.all()
+            if ano:
+                eventos = eventos.filter(data__year=int(ano))
+        return Response([services.serializar_evento(e) for e in eventos])
 
     def post(self, request):
-        from datetime import date as _date
-
-        nome = str(request.data.get("nome") or "").strip()
+        evento = EventoTorneio(criado_por=request.user)
         try:
-            data_evento = _date.fromisoformat(str(request.data.get("data"))[:10])
-        except (TypeError, ValueError):
-            data_evento = None
-        status_evento = str(request.data.get("status") or "anunciado")
-        if not nome or data_evento is None:
-            return Response(
-                {"detail": "Nome e data do torneio são obrigatórios."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if status_evento not in dict(EventoTorneio.STATUS_CHOICES):
-            return Response(
-                {"detail": "Status inválido."}, status=status.HTTP_400_BAD_REQUEST
-            )
-        evento = EventoTorneio.objects.create(
-            nome=nome,
-            data=data_evento,
-            descricao=str(request.data.get("descricao") or "").strip(),
-            status=status_evento,
-            criado_por=request.user,
+            services.aplicar_dados_evento(evento, request.data)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        evento.save()
+        return Response(services.serializar_evento(evento), status=status.HTTP_201_CREATED)
+
+
+class EventoTorneioDetalheAPIView(APIView):
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsGerente()]
+
+    def get(self, request, evento_id):
+        evento = EventoTorneio.objects.filter(id=evento_id).first()
+        if not evento or (evento.status == "cancelado" and getattr(request.user, "tipo", None) != "gerente"):
+            return Response({"detail": "Torneio não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        dados = services.serializar_evento(evento)
+        if getattr(request.user, "tipo", None) == "gerente":
+            dados["inscricoes"] = [
+                services.serializar_inscricao(i, incluir_contato=True)
+                for i in evento.inscricoes.exclude(status="cancelado")
+            ]
+        return Response(dados)
+
+    def patch(self, request, evento_id):
+        evento = EventoTorneio.objects.filter(id=evento_id).first()
+        if not evento:
+            return Response({"detail": "Torneio não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            services.aplicar_dados_evento(evento, request.data, parcial=True)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        evento.save()
+        return Response(services.serializar_evento(evento))
+
+
+def _pode_ver_inscricao(request, inscricao):
+    if getattr(request.user, "tipo", None) == "gerente":
+        return True
+    if request.user and request.user.is_authenticated and inscricao.aluno_id == request.user.id:
+        return True
+    codigo = request.query_params.get("codigo") or request.data.get("codigo_acesso")
+    return bool(codigo and codigo == inscricao.codigo_acesso)
+
+
+class InscricoesEventoAPIView(APIView):
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [AllowAny()]
+        return [IsGerente()]
+
+    def get(self, request, evento_id):
+        evento = EventoTorneio.objects.filter(id=evento_id).first()
+        if not evento:
+            return Response({"detail": "Torneio não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            [
+                services.serializar_inscricao(i, incluir_contato=True)
+                for i in evento.inscricoes.exclude(status="cancelado")
+            ]
         )
-        return Response(_serializar_evento(evento), status=status.HTTP_201_CREATED)
+
+    def post(self, request, evento_id):
+        evento = EventoTorneio.objects.filter(id=evento_id).first()
+        if not evento:
+            return Response({"detail": "Torneio não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        aluno = request.user if request.user and request.user.is_authenticated else None
+        origem_publica = aluno is None or getattr(aluno, "tipo", None) != "aluno"
+        try:
+            inscricao = services.criar_inscricao(
+                evento,
+                request.data,
+                aluno=None if origem_publica else aluno,
+                origem_publica=origem_publica,
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            services.serializar_inscricao(inscricao, incluir_contato=True),
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class MinhasInscricoesAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if getattr(request.user, "tipo", None) != "aluno":
+            return Response({"detail": "Área do aluno."}, status=status.HTTP_403_FORBIDDEN)
+        inscricoes = InscricaoDupla.objects.filter(aluno=request.user).exclude(
+            status="cancelado"
+        ).select_related("evento")
+        return Response(
+            [services.serializar_inscricao(i, incluir_pix=True) for i in inscricoes]
+        )
+
+
+class InscricaoPixAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, inscricao_id):
+        inscricao = InscricaoDupla.objects.select_related("evento").filter(id=inscricao_id).first()
+        if not inscricao or not _pode_ver_inscricao(request, inscricao):
+            return Response({"detail": "Inscrição não encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            services.gerar_pix_inscricao(inscricao)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            return Response(
+                {"detail": "Não foi possível gerar o PIX agora. Tente de novo ou fale com o CT."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        inscricao.refresh_from_db()
+        return Response(services.serializar_inscricao(inscricao, incluir_pix=True))
+
+
+class InscricaoPixStatusAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, inscricao_id):
+        inscricao = InscricaoDupla.objects.select_related("evento").filter(id=inscricao_id).first()
+        if not inscricao or not _pode_ver_inscricao(request, inscricao):
+            return Response({"detail": "Inscrição não encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        services.consultar_pix_inscricao(inscricao)
+        inscricao.refresh_from_db()
+        return Response(services.serializar_inscricao(inscricao, incluir_pix=True))
+
+
+class ConfirmarInscricaoAPIView(APIView):
+    permission_classes = [IsGerente]
+
+    def post(self, request, inscricao_id):
+        inscricao = InscricaoDupla.objects.select_related("evento").filter(id=inscricao_id).first()
+        if not inscricao:
+            return Response({"detail": "Inscrição não encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            services.confirmar_pagamento(inscricao)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(services.serializar_inscricao(inscricao, incluir_contato=True))

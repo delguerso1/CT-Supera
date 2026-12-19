@@ -158,16 +158,10 @@ class GerentePontuacaoAPIView(APIView):
 
 def _eventos_payload(ano):
     from torneios.models import EventoTorneio
+    from torneios.services import serializar_evento
 
     return [
-        {
-            "id": e.id,
-            "nome": e.nome,
-            "data": e.data.isoformat(),
-            "descricao": e.descricao,
-            "status": e.status,
-            "status_display": e.get_status_display(),
-        }
+        serializar_evento(e)
         for e in EventoTorneio.objects.filter(data__year=ano).exclude(status="cancelado")
     ]
 

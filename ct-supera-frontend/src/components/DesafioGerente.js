@@ -96,7 +96,6 @@ export default function DesafioGerente() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [ok, setOk] = useState('');
-  const [evento, setEvento] = useState({ nome: '', data: '', descricao: '', status: 'anunciado' });
   const [lancTorneio, setLancTorneio] = useState({ aluno_id: '', evento_id: '', colocacao: '0' });
   const [ajuste, setAjuste] = useState({ aluno_id: '', pontos: '', escopo: 'turno', turno: '1', motivo: '' });
   const [premios, setPremios] = useState({ premio_turno: '', premio_anual: '' });
@@ -149,7 +148,7 @@ export default function DesafioGerente() {
       <TopicoExpansivel
         titulo="Torneios do ano"
         icone="🎾"
-        descricao="Cadastre o torneio para aparecer na aba pública e lance participação/pódio dos alunos."
+        descricao="Os torneios são criados na aba Torneios. Aqui você lança participação e pódio na pontuação."
       >
         {dados.eventos.length === 0 ? (
           <p style={styles.vazio}>Nenhum torneio anunciado ainda.</p>
@@ -165,41 +164,6 @@ export default function DesafioGerente() {
             )}
           />
         )}
-        <form
-          style={styles.form}
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            enviar(() => api.post('torneios/eventos/', evento), 'Torneio cadastrado.');
-          }}
-        >
-          <label style={styles.label}>
-            Nome do torneio
-            <input style={styles.input} required value={evento.nome}
-              onChange={(e) => setEvento({ ...evento, nome: e.target.value })} />
-          </label>
-          <label style={styles.label}>
-            Data
-            <input style={styles.input} required type="date" value={evento.data}
-              onChange={(e) => setEvento({ ...evento, data: e.target.value })} />
-          </label>
-          <label style={styles.label}>
-            Descrição (opcional)
-            <input style={styles.input} value={evento.descricao}
-              onChange={(e) => setEvento({ ...evento, descricao: e.target.value })} />
-          </label>
-          <label style={styles.label}>
-            Status
-            <select style={styles.input} value={evento.status}
-              onChange={(e) => setEvento({ ...evento, status: e.target.value })}>
-              <option value="anunciado">Anunciado</option>
-              <option value="inscricoes_abertas">Inscrições abertas</option>
-              <option value="realizado">Realizado</option>
-              <option value="cancelado">Cancelado</option>
-            </select>
-          </label>
-          <button type="submit" style={styles.botao}>Cadastrar torneio</button>
-        </form>
-
         <h4 style={{ color: '#0d4256' }}>Lançar participação / pódio</h4>
         <form
           style={styles.form}

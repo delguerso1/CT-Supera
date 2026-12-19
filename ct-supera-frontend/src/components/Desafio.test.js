@@ -30,7 +30,7 @@ test('Regras do Desafio apresenta as regras aprovadas', () => {
   expect(screen.getAllByText(/a definir pela direção do CT/).length).toBeGreaterThanOrEqual(2);
 });
 
-test('Desafio 2027 sem torneios mostra estado vazio e regras', async () => {
+test('Desafio 2027 mostra rankings e regras, sem a agenda de torneios', async () => {
   api.get.mockResolvedValue({
     data: {
       ano: 2027,
@@ -43,12 +43,13 @@ test('Desafio 2027 sem torneios mostra estado vazio e regras', async () => {
     },
   });
   render(<DesafioAnoPublico ano={2027} />);
-  expect(await screen.findByText('Nenhum torneio de 2027 anunciado ainda.')).toBeVisible();
+  expect(await screen.findByText('Ninguém pontuou neste turno ainda.')).toBeVisible();
   expect(screen.getByRole('button', { name: /Regras do Desafio/ })).toBeInTheDocument();
+  expect(screen.queryByText('Nenhum torneio de 2027 anunciado ainda.')).not.toBeInTheDocument();
   expect(api.get).toHaveBeenCalledWith('pontuacao/publico/', { params: { ano: 2027 } });
 });
 
-test('Desafio 2027 lista torneio cadastrado e top 5', async () => {
+test('Desafio 2027 lista top 5 e pódio anual', async () => {
   api.get.mockResolvedValue({
     data: {
       ano: 2027,
@@ -70,9 +71,35 @@ test('Desafio 2027 lista torneio cadastrado e top 5', async () => {
     },
   });
   render(<DesafioAnoPublico ano={2027} />);
+  expect(await screen.findAllByText('Ana S.')).toHaveLength(2);
+  expect(screen.queryByText('Torneio de Verão')).not.toBeInTheDocument();
+});
+
+test('vista de torneios 2027 lista a agenda sem rankings', async () => {
+  api.get.mockResolvedValue({
+    data: {
+      ano: 2027,
+      competicao: { nome: 'Desafio CT Supera 2027', premio_turno: 'Camisa', premio_anual: '' },
+      turno_atual: 1,
+      top5_turno: [{ aluno_id: 1, nome: 'Ana S.', pontos: 27, posicao: 1 }],
+      podio_anual: [{ aluno_id: 1, nome: 'Ana S.', pontos: 27, posicao: 1 }],
+      eventos: [
+        {
+          id: 9,
+          nome: 'Torneio de Verão',
+          data: '2027-03-13',
+          descricao: '',
+          status: 'inscricoes_abertas',
+          status_display: 'Inscrições abertas',
+        },
+      ],
+      regras: [],
+    },
+  });
+  render(<DesafioAnoPublico ano={2027} vista="torneios" />);
   expect(await screen.findByText('Torneio de Verão')).toBeVisible();
   expect(screen.getByText(/Inscrições abertas/)).toBeVisible();
-  expect(screen.getAllByText('Ana S.').length).toBeGreaterThanOrEqual(2);
+  expect(screen.queryByText('Ana S.')).not.toBeInTheDocument();
 });
 
 
@@ -155,7 +182,7 @@ test('próximos torneios públicos paginam acima de 10', async () => {
       regras: [],
     },
   });
-  render(<DesafioAnoPublico ano={2027} />);
+  render(<DesafioAnoPublico ano={2027} vista="torneios" />);
   expect(await screen.findByText('Torneio 10')).toBeVisible();
   expect(screen.queryByText('Torneio 11')).not.toBeInTheDocument();
   fireEvent.click(
