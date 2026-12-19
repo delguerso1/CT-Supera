@@ -74,7 +74,9 @@ class MeuDesafioAPIView(APIView):
                 "bonus_anual": services.bonus_anual(aluno.id),
                 "top5_turno": services.top_ranking(f"turno{turno}", limite=5),
                 "podio_anual": services.top_ranking("anual", limite=3),
-                "extrato": services.extrato(aluno.id),
+                "extrato": services.extrato_paginado(
+                    aluno.id, pagina=request.query_params.get("extrato_pagina", 1)
+                ),
                 "regras": REGRAS_RESUMO,
             }
         )

@@ -1,7 +1,9 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import RegrasDesafio from './RegrasDesafio';
 import DesafioAnoPublico from './DesafioAnoPublico';
+import DesafioAluno from './DesafioAluno';
+import DesafioGerente from './DesafioGerente';
 import api from '../services/api';
 
 jest.mock('../services/api', () => ({
@@ -71,4 +73,132 @@ test('Desafio 2027 lista torneio cadastrado e top 5', async () => {
   expect(await screen.findByText('Torneio de Verão')).toBeVisible();
   expect(screen.getByText(/Inscrições abertas/)).toBeVisible();
   expect(screen.getAllByText('Ana S.').length).toBeGreaterThanOrEqual(2);
+});
+
+
+const rankingFake = (n, prefixo = 'Aluno') =>
+  Array.from({ length: n }, (_, i) => ({
+    aluno_id: i + 1,
+    nome: `${prefixo} ${i + 1}`,
+    pontos: 100 - i,
+    posicao: i + 1,
+    presencas_confirmadas: 10,
+    checkins_confirmados: 9,
+    mensalidades_ate_vencimento: 3,
+    faltas: 1,
+  }));
+
+test('Regras do Desafio alinhadas à esquerda', () => {
+  const { container } = render(
+    <div style={{ textAlign: 'center' }}>
+      <RegrasDesafio />
+    </div>
+  );
+  const regras = container.querySelector('[aria-label="Regras do Desafio"]');
+  expect(regras.style.textAlign).toBe('left');
+  const item = screen.getByText(/aluno mensalista/i).closest('li');
+  expect(item.closest('ul').style.textAlign).toBe('left');
+});
+
+test('ranking do gerente pagina de 10 em 10 com última página parcial', async () => {
+  api.get.mockResolvedValue({
+    data: {
+      competicao: { nome: 'Desafio CT Supera 2027', premio_turno: '', premio_anual: '' },
+      ranking_turno1: rankingFake(25),
+      ranking_turno2: rankingFake(3, 'Segundo'),
+      ranking_anual: rankingFake(25, 'Anual'),
+      alunos: [],
+      lancamentos_recentes: [],
+      eventos: [],
+      regras: [],
+    },
+  });
+  render(<DesafioGerente />);
+  expect(await screen.findByText('Aluno 1')).toBeVisible();
+  expect(screen.getByText('Aluno 10')).toBeVisible();
+  expect(screen.queryByText('Aluno 11')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Página 1 de 3 · 25 itens').length).toBe(2); // turno 1 + anual
+  // Ranking com 3 alunos não mostra controles.
+  expect(screen.queryByLabelText('Paginação: ranking do 2º turno')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima página: ranking do 1º turno' }));
+  expect(screen.getByText('Aluno 11')).toBeVisible();
+  expect(screen.queryByText('Aluno 1')).not.toBeInTheDocument();
+  expect(screen.getByText('Página 2 de 3 · 25 itens')).toBeVisible();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima página: ranking do 1º turno' }));
+  expect(screen.getByText('Aluno 25')).toBeVisible();
+  expect(screen.getByText('Página 3 de 3 · 25 itens')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Próxima página: ranking do 1º turno' })).toBeDisabled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Página anterior: ranking do 1º turno' }));
+  expect(screen.getByText('Página 2 de 3 · 25 itens')).toBeVisible();
+});
+
+test('próximos torneios públicos paginam acima de 10', async () => {
+  const eventos = Array.from({ length: 12 }, (_, i) => ({
+    id: i + 1,
+    nome: `Torneio ${i + 1}`,
+    data: '2027-03-13',
+    descricao: '',
+    status: 'anunciado',
+    status_display: 'Anunciado',
+  }));
+  api.get.mockResolvedValue({
+    data: {
+      ano: 2027,
+      competicao: { nome: 'Desafio CT Supera 2027', premio_turno: '', premio_anual: '' },
+      turno_atual: 1,
+      top5_turno: [],
+      podio_anual: [],
+      eventos,
+      regras: [],
+    },
+  });
+  render(<DesafioAnoPublico ano={2027} />);
+  expect(await screen.findByText('Torneio 10')).toBeVisible();
+  expect(screen.queryByText('Torneio 11')).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Próxima página: próximos torneios de 2027' })
+  );
+  expect(screen.getByText('Torneio 12')).toBeVisible();
+  expect(screen.getByText('Página 2 de 2 · 12 itens')).toBeVisible();
+});
+
+test('extrato do aluno busca página no backend', async () => {
+  const pagina = (n, totalPaginas, total, itens) => ({
+    data: {
+      competicao: { nome: 'Desafio CT Supera 2027', premio_turno: '', premio_anual: '' },
+      turno_atual: 1,
+      meus_pontos_turno: 70,
+      minha_posicao_turno: 2,
+      meus_pontos_anual: 70,
+      minha_posicao_anual: 2,
+      bonus_anual: { status: 'provisorio', pontos: 15, mensalidades_pagas_em_dia: 3, minimo_mensalidades: 3 },
+      top5_turno: [],
+      podio_anual: [],
+      extrato: { itens, pagina: n, por_pagina: 10, total, total_paginas: totalPaginas },
+      regras: [],
+    },
+  });
+  const lanc = (id) => ({
+    id,
+    data_referencia: '2027-02-01',
+    descricao: `Lançamento ${id}`,
+    escopo: 'turno',
+    pontos: 7,
+  });
+  api.get
+    .mockResolvedValueOnce(pagina(1, 2, 12, Array.from({ length: 10 }, (_, i) => lanc(i + 1))))
+    .mockResolvedValueOnce(pagina(2, 2, 12, [lanc(11), lanc(12)]));
+  render(<DesafioAluno />);
+  // Abre o tópico do extrato.
+  fireEvent.click(await screen.findByRole('button', { name: /Meu extrato de pontos/ }));
+  expect(screen.getByText('Lançamento 10')).toBeVisible();
+  expect(screen.queryByText('Lançamento 11')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima página: extrato de pontos' }));
+  expect(await screen.findByText('Lançamento 12')).toBeVisible();
+  expect(api.get).toHaveBeenLastCalledWith('pontuacao/meu/', {
+    params: { extrato_pagina: 2 },
+  });
 });

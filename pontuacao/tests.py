@@ -372,8 +372,41 @@ class TestPermissoesAPI(BasePontuacao):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["competicao"]["nome"], "Desafio CT Supera 2027")
         self.assertEqual(resp.data["competicao"]["premio_turno"], "")
-        self.assertEqual(len(resp.data["extrato"]), 1)
-        self.assertEqual(resp.data["extrato"][0]["pontos"], 7)
+        self.assertEqual(resp.data["extrato"]["total"], 1)
+        self.assertEqual(len(resp.data["extrato"]["itens"]), 1)
+        self.assertEqual(resp.data["extrato"]["itens"][0]["pontos"], 7)
+
+    def test_extrato_paginado_dez_por_pagina(self):
+        for i in range(23):
+            LancamentoPontuacao.objects.create(
+                aluno=self.aluno,
+                temporada_ano=ANO,
+                escopo=LancamentoPontuacao.ESCOPO_TURNO,
+                turno=1,
+                tipo=LancamentoPontuacao.TIPO_AJUSTE,
+                pontos=1,
+                data_referencia=date(ANO, 3, 1),
+                descricao=f"Ajuste {i}",
+                chave_idempotencia=f"teste-paginacao-{self.aluno.id}-{i}",
+            )
+        self.client.force_authenticate(self.aluno)
+        # 23 ajustes + 1 aula do setUp = 24 lançamentos -> 3 páginas (10/10/4).
+        p1 = self.client.get("/api/pontuacao/meu/")
+        self.assertEqual(p1.data["extrato"]["total"], 24)
+        self.assertEqual(p1.data["extrato"]["total_paginas"], 3)
+        self.assertEqual(p1.data["extrato"]["pagina"], 1)
+        self.assertEqual(len(p1.data["extrato"]["itens"]), 10)
+        p3 = self.client.get("/api/pontuacao/meu/?extrato_pagina=3")
+        self.assertEqual(p3.data["extrato"]["pagina"], 3)
+        self.assertEqual(len(p3.data["extrato"]["itens"]), 4)
+        ids_p1 = {i["id"] for i in p1.data["extrato"]["itens"]}
+        ids_p3 = {i["id"] for i in p3.data["extrato"]["itens"]}
+        self.assertFalse(ids_p1 & ids_p3)
+        # Página fora do intervalo cai na última válida; inválida, na primeira.
+        fora = self.client.get("/api/pontuacao/meu/?extrato_pagina=99")
+        self.assertEqual(fora.data["extrato"]["pagina"], 3)
+        invalida = self.client.get("/api/pontuacao/meu/?extrato_pagina=abc")
+        self.assertEqual(invalida.data["extrato"]["pagina"], 1)
 
     def test_aluno_nao_acessa_gerente_nem_ranking_completo(self):
         self.client.force_authenticate(self.aluno)

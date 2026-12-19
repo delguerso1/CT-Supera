@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import TopicoExpansivel from './TopicoExpansivel';
 import RegrasDesafio from './RegrasDesafio';
+import { ControlesPaginacao, usePagina } from './PaginacaoLista';
 
 // Visão pública do Desafio de um ano (aba de torneios, ano >= 2027):
 // top 5 do turno, pódio anual, próximos torneios e regras.
@@ -33,6 +34,34 @@ function Tabela({ itens, vazio }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+function ProximosTorneios({ eventos, ano }) {
+  const { pagina, setPagina, totalPaginas, total, itensPagina } = usePagina(eventos);
+  if (!eventos || eventos.length === 0) {
+    return <p style={styles.vazio}>Nenhum torneio de {ano} anunciado ainda.</p>;
+  }
+  return (
+    <div>
+      <ul style={{ lineHeight: 1.6, color: '#243b44', paddingLeft: '20px', textAlign: 'left' }}>
+        {itensPagina.map((evento) => (
+          <li key={evento.id}>
+            <strong>{evento.nome}</strong> —{' '}
+            {new Date(`${evento.data}T12:00:00`).toLocaleDateString('pt-BR')} ·{' '}
+            {evento.status_display}
+            {evento.descricao ? <div style={{ color: '#5b7280' }}>{evento.descricao}</div> : null}
+          </li>
+        ))}
+      </ul>
+      <ControlesPaginacao
+        pagina={pagina}
+        totalPaginas={totalPaginas}
+        total={total}
+        onMudar={setPagina}
+        rotulo={`próximos torneios de ${ano}`}
+      />
+    </div>
   );
 }
 
@@ -70,7 +99,7 @@ export default function DesafioAnoPublico({ ano }) {
   if (!dados) return <p style={styles.vazio}>Carregando o Desafio CT Supera {ano}…</p>;
 
   return (
-    <div>
+    <div style={{ textAlign: 'left' }}>
       <TopicoExpansivel
         titulo={`Top 5 do ${dados.turno_atual || 1}º turno`}
         icone="🏅"
@@ -90,20 +119,7 @@ export default function DesafioAnoPublico({ ano }) {
         descricao="Participar vale 30 pontos no pódio anual; pódio soma +10/+20/+30."
         inicialmenteAberto
       >
-        {dados.eventos.length === 0 ? (
-          <p style={styles.vazio}>Nenhum torneio de {ano} anunciado ainda.</p>
-        ) : (
-          <ul style={{ lineHeight: 1.6, color: '#243b44', paddingLeft: '20px' }}>
-            {dados.eventos.map((evento) => (
-              <li key={evento.id}>
-                <strong>{evento.nome}</strong> —{' '}
-                {new Date(`${evento.data}T12:00:00`).toLocaleDateString('pt-BR')} ·{' '}
-                {evento.status_display}
-                {evento.descricao ? <div style={{ color: '#5b7280' }}>{evento.descricao}</div> : null}
-              </li>
-            ))}
-          </ul>
-        )}
+        <ProximosTorneios eventos={dados.eventos} ano={ano} />
       </TopicoExpansivel>
 
       <RegrasDesafio

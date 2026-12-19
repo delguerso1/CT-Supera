@@ -421,25 +421,56 @@ def posicao_no_ranking(aluno_id, escopo, hoje=None):
     return None
 
 
+def _lancamento_payload(lanc):
+    return {
+        "id": lanc.id,
+        "tipo": lanc.tipo,
+        "tipo_display": lanc.get_tipo_display(),
+        "escopo": lanc.escopo,
+        "turno": lanc.turno,
+        "pontos": lanc.pontos,
+        "descricao": lanc.descricao,
+        "motivo": lanc.motivo,
+        "data_referencia": lanc.data_referencia.isoformat(),
+        "criado_em": lanc.criado_em.isoformat(),
+    }
+
+
 def extrato(aluno_id, limite=100):
     lancamentos = LancamentoPontuacao.objects.filter(
         aluno_id=aluno_id, temporada_ano=ano_temporada()
     )[:limite]
-    return [
-        {
-            "id": lanc.id,
-            "tipo": lanc.tipo,
-            "tipo_display": lanc.get_tipo_display(),
-            "escopo": lanc.escopo,
-            "turno": lanc.turno,
-            "pontos": lanc.pontos,
-            "descricao": lanc.descricao,
-            "motivo": lanc.motivo,
-            "data_referencia": lanc.data_referencia.isoformat(),
-            "criado_em": lanc.criado_em.isoformat(),
-        }
-        for lanc in lancamentos
-    ]
+    return [_lancamento_payload(lanc) for lanc in lancamentos]
+
+
+EXTRATO_POR_PAGINA = 10
+
+
+def extrato_paginado(aluno_id, pagina=1, por_pagina=EXTRATO_POR_PAGINA):
+    """Extrato do aluno paginado no backend (10 linhas por página).
+
+    Antes a API devolvia no máximo 100 lançamentos e truncava o resto do
+    ano em silêncio; agora devolve a página pedida + total/total de páginas.
+    Página fora do intervalo é ajustada para a última válida.
+    """
+    qs = LancamentoPontuacao.objects.filter(
+        aluno_id=aluno_id, temporada_ano=ano_temporada()
+    )
+    total = qs.count()
+    total_paginas = max(1, -(-total // por_pagina))
+    try:
+        pagina = int(pagina)
+    except (TypeError, ValueError):
+        pagina = 1
+    pagina = min(max(1, pagina), total_paginas)
+    inicio = (pagina - 1) * por_pagina
+    return {
+        "itens": [_lancamento_payload(lanc) for lanc in qs[inicio : inicio + por_pagina]],
+        "pagina": pagina,
+        "por_pagina": por_pagina,
+        "total": total,
+        "total_paginas": total_paginas,
+    }
 
 
 # ---------------------------------------------------------------------------

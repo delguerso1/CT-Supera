@@ -5,7 +5,10 @@ import TopicoExpansivel from './TopicoExpansivel';
 // aba de torneios (ano do Desafio). Tópicos expansíveis no padrão recente,
 // com os tópicos principais abertos para nenhuma regra ficar escondida.
 const styles = {
-  lista: { margin: '6px 0 12px', paddingLeft: '20px', lineHeight: 1.55, color: '#243b44' },
+  lista: {
+    margin: '6px 0 12px', paddingLeft: '20px', lineHeight: 1.55,
+    color: '#243b44', textAlign: 'left',
+  },
   destaque: {
     backgroundColor: '#fdf6e0',
     border: '1px solid #E0CC98',
@@ -14,12 +17,13 @@ const styles = {
     margin: '8px 0 12px',
     lineHeight: 1.5,
     color: '#243b44',
+    textAlign: 'left',
   },
 };
 
 export default function RegrasDesafio({ premioTurno = '', premioAnual = '' }) {
   return (
-    <div aria-label="Regras do Desafio">
+    <div aria-label="Regras do Desafio" style={{ textAlign: 'left' }}>
       <TopicoExpansivel
         titulo="Regras do Desafio"
         icone="📜"
@@ -111,7 +115,7 @@ export default function RegrasDesafio({ premioTurno = '', premioAnual = '' }) {
         </TopicoExpansivel>
 
         <TopicoExpansivel titulo="Desempates e correções" subtopico>
-          <p style={{ lineHeight: 1.55, color: '#243b44', margin: '6px 0' }}>
+          <p style={{ lineHeight: 1.55, color: '#243b44', margin: '6px 0', textAlign: 'left' }}>
             Em caso de empate no top 5 ou no pódio anual, vence quem tiver, nesta ordem:
           </p>
           <ol style={styles.lista}>

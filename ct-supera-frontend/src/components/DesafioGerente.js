@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '../services/api';
 import TopicoExpansivel from './TopicoExpansivel';
 import RegrasDesafio from './RegrasDesafio';
+import { ControlesPaginacao, usePagina } from './PaginacaoLista';
 
 const styles = {
   tabela: { width: '100%', borderCollapse: 'collapse', fontSize: '14px' },
@@ -29,9 +30,11 @@ const styles = {
   },
 };
 
-function RankingCompleto({ itens }) {
+function RankingCompleto({ itens, rotulo }) {
+  const { pagina, setPagina, totalPaginas, total, itensPagina } = usePagina(itens);
   if (!itens || itens.length === 0) return <p style={styles.vazio}>Nenhum aluno ativo.</p>;
   return (
+    <div>
     <div style={{ overflowX: 'auto' }}>
       <table style={styles.tabela}>
         <thead>
@@ -46,7 +49,7 @@ function RankingCompleto({ itens }) {
           </tr>
         </thead>
         <tbody>
-          {itens.map((item) => (
+          {itensPagina.map((item) => (
             <tr key={item.aluno_id}>
               <td style={styles.td}>{item.posicao}º</td>
               <td style={styles.td}>{item.nome}</td>
@@ -59,6 +62,32 @@ function RankingCompleto({ itens }) {
           ))}
         </tbody>
       </table>
+    </div>
+    <ControlesPaginacao
+      pagina={pagina}
+      totalPaginas={totalPaginas}
+      total={total}
+      onMudar={setPagina}
+      rotulo={rotulo}
+    />
+    </div>
+  );
+}
+
+function ListaPaginada({ itens, rotulo, renderItem }) {
+  const { pagina, setPagina, totalPaginas, total, itensPagina } = usePagina(itens);
+  return (
+    <div>
+      <ul style={{ lineHeight: 1.6, color: '#243b44', textAlign: 'left', paddingLeft: '20px' }}>
+        {itensPagina.map(renderItem)}
+      </ul>
+      <ControlesPaginacao
+        pagina={pagina}
+        totalPaginas={totalPaginas}
+        total={total}
+        onMudar={setPagina}
+        rotulo={rotulo}
+      />
     </div>
   );
 }
@@ -103,18 +132,18 @@ export default function DesafioGerente() {
   if (!dados) return <div style={styles.erro}>{erro}</div>;
 
   return (
-    <div>
+    <div style={{ textAlign: 'left' }}>
       {erro && <div style={styles.erro}>{erro}</div>}
       {ok && <div style={styles.ok}>{ok}</div>}
 
       <TopicoExpansivel titulo="Ranking do 1º turno" icone="🏅" inicialmenteAberto>
-        <RankingCompleto itens={dados.ranking_turno1} />
+        <RankingCompleto itens={dados.ranking_turno1} rotulo="ranking do 1º turno" />
       </TopicoExpansivel>
       <TopicoExpansivel titulo="Ranking do 2º turno" icone="🏅">
-        <RankingCompleto itens={dados.ranking_turno2} />
+        <RankingCompleto itens={dados.ranking_turno2} rotulo="ranking do 2º turno" />
       </TopicoExpansivel>
       <TopicoExpansivel titulo="Pódio anual (ranking completo)" icone="🏆">
-        <RankingCompleto itens={dados.ranking_anual} />
+        <RankingCompleto itens={dados.ranking_anual} rotulo="ranking anual" />
       </TopicoExpansivel>
 
       <TopicoExpansivel
@@ -125,14 +154,16 @@ export default function DesafioGerente() {
         {dados.eventos.length === 0 ? (
           <p style={styles.vazio}>Nenhum torneio anunciado ainda.</p>
         ) : (
-          <ul style={{ lineHeight: 1.6, color: '#243b44' }}>
-            {dados.eventos.map((e) => (
+          <ListaPaginada
+            itens={dados.eventos}
+            rotulo="torneios do ano"
+            renderItem={(e) => (
               <li key={e.id}>
                 <strong>{e.nome}</strong> —{' '}
                 {new Date(`${e.data}T12:00:00`).toLocaleDateString('pt-BR')} · {e.status_display}
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
         <form
           style={styles.form}
@@ -281,15 +312,17 @@ export default function DesafioGerente() {
         {dados.lancamentos_recentes.length > 0 && (
           <>
             <h4 style={{ color: '#0d4256' }}>Lançamentos recentes (torneio/ajuste/estorno)</h4>
-            <ul style={{ lineHeight: 1.6, color: '#243b44' }}>
-              {dados.lancamentos_recentes.map((lanc) => (
+            <ListaPaginada
+              itens={dados.lancamentos_recentes}
+              rotulo="lançamentos recentes"
+              renderItem={(lanc) => (
                 <li key={lanc.id}>
                   {lanc.aluno_nome}: {lanc.pontos > 0 ? `+${lanc.pontos}` : lanc.pontos} —{' '}
                   {lanc.descricao}
                   {lanc.motivo ? ` (${lanc.motivo})` : ''} · por {lanc.autor_nome}
                 </li>
-              ))}
-            </ul>
+              )}
+            />
           </>
         )}
       </TopicoExpansivel>

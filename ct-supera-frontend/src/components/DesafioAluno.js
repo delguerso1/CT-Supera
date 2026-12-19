@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import TopicoExpansivel from './TopicoExpansivel';
 import RegrasDesafio from './RegrasDesafio';
+import { ControlesPaginacao } from './PaginacaoLista';
 
 const styles = {
   cards: {
@@ -57,11 +58,12 @@ function TabelaRanking({ itens, vazio }) {
 export default function DesafioAluno() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
+  const [paginaExtrato, setPaginaExtrato] = useState(1);
 
   useEffect(() => {
     let ativo = true;
     api
-      .get('pontuacao/meu/')
+      .get('pontuacao/meu/', { params: { extrato_pagina: paginaExtrato } })
       .then(({ data }) => {
         if (ativo) setDados(data);
       })
@@ -71,7 +73,7 @@ export default function DesafioAluno() {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [paginaExtrato]);
 
   if (erro) return <div style={styles.erro}>{erro}</div>;
   if (!dados) return <p style={styles.vazio}>Carregando o Desafio…</p>;
@@ -84,8 +86,10 @@ export default function DesafioAluno() {
         ? `Bônus anual: faltam mensalidades em dia para atingir o mínimo de ${bonus.minimo_mensalidades} (hoje ${bonus.mensalidades_pagas_em_dia}).`
         : `Bônus anual ${bonus.status === 'confirmado' ? 'confirmado' : 'provisório'}: ${bonus.pontos} pts (${bonus.mensalidades_pagas_em_dia} mensalidades em dia).`;
 
+  const extrato = dados.extrato || { itens: [], pagina: 1, total: 0, total_paginas: 1 };
+
   return (
-    <div>
+    <div style={{ textAlign: 'left' }}>
       <h2 style={{ color: '#0d4256', margin: '4px 0 16px' }}>{dados.competicao.nome}</h2>
       <div style={styles.cards}>
         <div style={styles.card}>
@@ -118,7 +122,7 @@ export default function DesafioAluno() {
       </TopicoExpansivel>
 
       <TopicoExpansivel titulo="Meu extrato de pontos" icone="🧾">
-        {dados.extrato.length === 0 ? (
+        {extrato.total === 0 ? (
           <p style={styles.vazio}>Nenhum lançamento ainda.</p>
         ) : (
           <table style={styles.tabela}>
@@ -130,7 +134,7 @@ export default function DesafioAluno() {
               </tr>
             </thead>
             <tbody>
-              {dados.extrato.map((lanc) => (
+              {extrato.itens.map((lanc) => (
                 <tr key={lanc.id}>
                   <td style={styles.td}>
                     {new Date(`${lanc.data_referencia}T12:00:00`).toLocaleDateString('pt-BR')}
@@ -147,6 +151,13 @@ export default function DesafioAluno() {
             </tbody>
           </table>
         )}
+        <ControlesPaginacao
+          pagina={extrato.pagina}
+          totalPaginas={extrato.total_paginas}
+          total={extrato.total}
+          onMudar={setPaginaExtrato}
+          rotulo="extrato de pontos"
+        />
       </TopicoExpansivel>
 
       <RegrasDesafio
