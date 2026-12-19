@@ -60,7 +60,16 @@ export default function DesafioAluno() {
   const [erro, setErro] = useState('');
   const [erroExtrato, setErroExtrato] = useState('');
   const [paginaExtrato, setPaginaExtrato] = useState(1);
+  const [tentativaExtrato, setTentativaExtrato] = useState(0);
   const dadosCarregados = useRef(false);
+
+  const mudarPaginaExtrato = (novaPagina) => {
+    if (novaPagina === paginaExtrato) {
+      setTentativaExtrato((atual) => atual + 1);
+      return;
+    }
+    setPaginaExtrato(novaPagina);
+  };
 
   useEffect(() => {
     let ativo = true;
@@ -84,7 +93,7 @@ export default function DesafioAluno() {
     return () => {
       ativo = false;
     };
-  }, [paginaExtrato]);
+  }, [paginaExtrato, tentativaExtrato]);
 
   if (erro && !dados) return <div style={styles.erro}>{erro}</div>;
   if (!dados) return <p style={styles.vazio}>Carregando o Desafio…</p>;
@@ -133,7 +142,27 @@ export default function DesafioAluno() {
       </TopicoExpansivel>
 
       <TopicoExpansivel titulo="Meu extrato de pontos" icone="🧾">
-        {erroExtrato ? <div style={styles.erro}>{erroExtrato}</div> : null}
+        {erroExtrato ? (
+          <div style={styles.erro}>
+            {erroExtrato}{' '}
+            <button
+              type="button"
+              onClick={() => setTentativaExtrato((atual) => atual + 1)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#8a1f1f',
+                font: 'inherit',
+                fontWeight: 700,
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                padding: 0,
+              }}
+            >
+              Tentar de novo
+            </button>
+          </div>
+        ) : null}
         {extrato.total === 0 ? (
           <p style={styles.vazio}>Nenhum lançamento ainda.</p>
         ) : (
@@ -167,7 +196,7 @@ export default function DesafioAluno() {
           pagina={extrato.pagina}
           totalPaginas={extrato.total_paginas}
           total={extrato.total}
-          onMudar={setPaginaExtrato}
+          onMudar={mudarPaginaExtrato}
           rotulo="extrato de pontos"
         />
       </TopicoExpansivel>

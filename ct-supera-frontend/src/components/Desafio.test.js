@@ -262,7 +262,8 @@ test('falha ao paginar o extrato mantém o painel do aluno visível', async () =
   });
   api.get
     .mockResolvedValueOnce(dadosAluno(1, Array.from({ length: 10 }, (_, i) => lanc(i + 1))))
-    .mockRejectedValueOnce(new Error('falha de rede'));
+    .mockRejectedValueOnce(new Error('falha de rede'))
+    .mockResolvedValueOnce(dadosAluno(2, [lanc(11), lanc(12)]));
   render(<DesafioAluno />);
   expect(await screen.findByText('Pontos no ano')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: /Meu extrato de pontos/ }));
@@ -276,6 +277,15 @@ test('falha ao paginar o extrato mantém o painel do aluno visível', async () =
   expect(screen.getAllByText('Ana S.').length).toBeGreaterThanOrEqual(1);
   expect(
     screen.queryByText('Não foi possível carregar o Desafio agora. Tente de novo em instantes.')
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Próxima página: extrato de pontos' }));
+  expect(await screen.findByText('Lançamento 12')).toBeVisible();
+  expect(api.get).toHaveBeenLastCalledWith('pontuacao/meu/', {
+    params: { extrato_pagina: 2 },
+  });
+  expect(
+    screen.queryByText('Não foi possível carregar esta página do extrato. Tente de novo.')
   ).not.toBeInTheDocument();
 });
 
